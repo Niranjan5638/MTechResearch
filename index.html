@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IC Verification &amp; Security: a beginner's course — IC Verify &amp; Secure</title>
+<meta name="description" content="From “what is a flip-flop?” to reading an IC-verification paper unaided">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="index.html" aria-current="page">Home</a>
+    <a href="index.html#modules">Modules</a>
+    <a href="glossary.html">Glossary</a>
+    <a href="sources.html">Sources</a>
+    <a href="reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#modules">The fourteen modules</a></li>
+      <li><a href="#map">The curriculum map</a></li>
+      <li><a href="#structure">The site's page structure, and the decisions behind it</a></li>
+      <li><a href="#honesty">Two things this site does that most course sites do not</a></li>
+      <li><a href="#start">Start here</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">A course built from ten papers, for someone starting research</p>
+<h1>From “what is a flip-flop?” to reading an IC-verification paper unaided</h1>
+<p class="lede">Ten documents, fourteen modules, one ordered path. Every module assumes only school mathematics, Python and basic machine learning — and every module ends with a quiz that explains each answer, so you can tell whether you actually understood it.</p>
+
+<ul class="facts">
+  <li><b>14 modules</b></li>
+  <li><b>Total study time</b> 14 h 20 min</li>
+  <li><b>Prerequisites</b> none beyond school maths, Python, basic ML</li>
+  <li><b>Built for</b> an M.Tech student starting research in IC verification and security</li>
+  <li><b>Language</b> English</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">How to use this site</span>
+  <ol>
+    <li><b>Read the modules in order.</b> They are ordered by prerequisite, not by paper. Module 01 assumes nothing; Module 04 assumes Module 03's SAT machinery; Module 09 assumes Module 02's register-allocation picture.</li>
+    <li><b>Do the step-throughs.</b> Anything sequential — scheduling, signal propagation, a DIP loop, a convolution sliding — is a stepper: use the buttons, or the ← and → keys once it has focus.</li>
+    <li><b>Answer every quiz.</b> Each answer is explained, right or wrong. If an explanation surprises you, re-read the section it belongs to.</li>
+    <li><b>Check the citations when a number matters.</b> Every factual claim carries a source and a page. Where a source is contested or wrong, the page says so and gives the corrected statement.</li>
+    <li><b>Keep the <a href="glossary.html">glossary</a> open</b> for the first three modules; after that you will not need it as often.</li>
+  </ol>
+</div>
+
+<h2 id="modules">The fourteen modules</h2>
+<p>Each module is designed to be finished in one sitting. The time is an estimate for a careful read including the quiz, not a speed target.</p>
+
+<div class="cards">
+  <div class="card"><span class="n">Module 01 · Foundations · 50 min</span><h3><a href="modules/m01-chips-gates-rtl.html">Chips, gates and the RTL idea</a></h3><p>Netlist, flip-flop, clock, RTL, synthesis, simulation, scan chain — the vocabulary every later module uses.</p><p class="time">Diagram: a netlist with a clocked register. Interactive: signal propagation stepper.</p></div>
+  <div class="card"><span class="n">Module 02 · Foundations · 60 min</span><h3><a href="modules/m02-hls-pipeline.html">From C to silicon: the HLS pipeline</a></h3><p>Scheduling, allocation, binding, liveness, design space exploration, unrolling — and why registers get shared.</p><p class="time">Diagram: the five-stage flow. Interactive: liveness and register count.</p></div>
+  <div class="card"><span class="n">Module 03 · Mathematics · 75 min</span><h3><a href="modules/m03-boolean-sat-smt.html">Boolean algebra, CNF, SAT, SMT and BDDs</a></h3><p>Clauses, Tseitin encoding, DPLL, what an SMT solver adds, and reduced ordered BDDs.</p><p class="time">Diagram: Tseitin encoding of one gate. Interactive: CNF satisfiability checker.</p></div>
+  <div class="card"><span class="n">Module 04 · Verification · 70 min</span><h3><a href="modules/m04-fsmd-equivalence.html">Proving a synthesis step correct</a></h3><p>FSMDs, computations, the finite path cover, cut-points, and the register-sharing verification algorithm.</p><p class="time">Diagram: two FSMDs and the mapping. Interactive: check one path pair by hand.</p></div>
+  <div class="card"><span class="n">Module 05 · Reverse engineering · 55 min</span><h3><a href="modules/m05-reverse-engineering.html">Reverse engineering RTL back to C</a></h3><p>RTL-C, SD-C, Daikon's likely invariants, transitivity, copy propagation, Mealy versus Moore.</p><p class="time">Diagram: the recovery flow. Interactive: pick the variable from the invariants.</p></div>
+  <div class="card"><span class="n">Module 06 · Security foundations · 50 min</span><h3><a href="modules/m06-threat-landscape.html">The hardware-security threat landscape</a></h3><p>Piracy, overproduction, reverse engineering, Trojans, counterfeits, side channels — and seven countermeasure families.</p><p class="time">Diagram: threat-to-countermeasure map. Interactive: threat selector.</p></div>
+  <div class="card"><span class="n">Module 07 · Attacks on locking · 65 min</span><h3><a href="modules/m07-rtl-locking-smt.html">RTL locking and the SMT/DIP attack</a></h3><p>TAO's three locks, the DIP algorithm, why it terminates, and a key-size inconsistency to spot.</p><p class="time">Diagram: lock and attack loop. Interactive: run the DIP loop on 16 keys.</p></div>
+  <div class="card"><span class="n">Module 08 · Attacks on locking · 55 min</span><h3><a href="modules/m08-genetic-attack.html">Search-based attacks: the genetic algorithm</a></h3><p>Fitness from RMSE, elitism, mutation, restart, and a proof that elitism cannot make things worse.</p><p class="time">Diagram: one generation. Interactive: breed a population.</p></div>
+  <div class="card"><span class="n">Module 09 · Side channels · 70 min</span><h3><a href="modules/m09-scan-taint-tvla.html">Scan chains, taint, bubble pushing and TVLA</a></h3><p>From test structure to side channel, taint analysis to sensitive registers, bubble pushing to Welch's t-test.</p><p class="time">Diagram: scan chain and corruption. Interactive: t-statistic calculator.</p></div>
+  <div class="card"><span class="n">Module 10 · ML for security · 60 min</span><h3><a href="modules/m10-trojan-ml-detection.html">Hardware Trojans and ML detection</a></h3><p>Six Trojan classes, 21 hand-written features, Gini and information gain, precision/recall, cross-validation.</p><p class="time">Diagram: the learned tree. Interactive: choose the split by Gini gain.</p></div>
+  <div class="card"><span class="n">Module 11 · ML hardware · 75 min</span><h3><a href="modules/m11-cnn-watermarking.html">CNNs and CNN-IP watermarking</a></h3><p>Convolution, leaky ReLU, backpropagation — then a biometric signature as register constraints, Pc and TT.</p><p class="time">Diagram: the CNN pipeline. Interactive: slide a filter; compute Pc and TT.</p></div>
+  <div class="card"><span class="n">Module 12 · Graph learning · 70 min</span><h3><a href="modules/m12-graphsage.html">Graphs, message passing and GraphSAGE</a></h3><p>Inductive embeddings, mean/pooling/LSTM aggregators, the negative-sampling loss, and what Theorem 1 claims.</p><p class="time">Diagram: two-hop aggregation. Interactive: one aggregation round.</p></div>
+  <div class="card"><span class="n">Module 13 · Language models · 60 min</span><h3><a href="modules/m13-llm-hardware.html">LLMs in hardware security and verification</a></h3><p>Six tasks, attention, security properties and policies, pass@k, and what the benchmarks really show.</p><p class="time">Diagram: the model in the design loop. Interactive: pass@k calculator.</p></div>
+  <div class="card"><span class="n">Module 14 · Research readiness · 45 min</span><h3><a href="modules/m14-open-problems.html">Open problems and how to read a paper here</a></h3><p>Every stated limitation turned into a question, a nine-question reading procedure, and how to size an experiment.</p><p class="time">Diagram: limitation to claim. Interactive: limitation-to-question mapping.</p></div>
+</div>
+
+<h2 id="map">The curriculum map</h2>
+<p>The site is organised by concept and prerequisite order, not by paper. The four groups are the four things you need, in the order you need them.</p>
+<div class="table-wrap">
+<table>
+  <caption>Table 1 — the curriculum, grouped by prerequisite. Arrows read “is needed by”.</caption>
+  <thead><tr><th>Group</th><th>Modules</th><th>What it gives you</th><th>Feeds</th></tr></thead>
+  <tbody>
+    <tr><td><b>A. The machine and its mathematics</b></td><td>01 → 02 → 03</td><td>Hardware vocabulary, the synthesis pipeline, and the satisfiability machinery every tool in the field uses.</td><td>Everything after it.</td></tr>
+    <tr><td><b>B. Correctness</b></td><td>04 → 05</td><td>How to prove a synthesis step correct, and how to run the pipeline backwards.</td><td>Module 07 (the attack uses the same FSMD abstraction).</td></tr>
+    <tr><td><b>C. Security: threats, attacks, defences</b></td><td>06 → 07 → 08 → 09</td><td>What is attacked, two ways to attack a lock, and one defence with its statistical evidence.</td><td>Modules 10–13, which each defend against one row of Module 06's table.</td></tr>
+    <tr><td><b>D. Learning on hardware</b></td><td>10 → 11 → 12 → 13</td><td>Classifiers on RTL features, convolutional networks and their hardware, graph learning, and language models.</td><td>Module 14, where the open problems live.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="structure">The site's page structure, and the decisions behind it</h2>
+<ul>
+  <li><b>14 modules</b>, one page each, in <code>modules/</code>. Fourteen because the syllabus contains fourteen separable bodies of knowledge; merging any two would either break the one-sitting rule or force a module past 90 minutes.</li>
+  <li><b>Total study time 14 h 20 min</b>, from 45 to 75 minutes per module. Every module states its own time at the top.</li>
+  <li><b>One glossary page</b> (<a href="glossary.html">glossary.html</a>) that grows across the curriculum: every technical term is defined at first use in a module, and collected there with a link to the module that introduced it.</li>
+  <li><b>One sources page</b> (<a href="sources.html">sources.html</a>): the ten attached documents with the page ranges used, plus every external source with a URL.</li>
+  <li><b>One reading-order page</b> (<a href="reading-order.html">reading-order.html</a>): the order to read the ten original files in, and one paragraph per file on what to look for.</li>
+  <li><b>Assets</b> in <code>assets/</code>: <code>css/</code> for the single stylesheet, <code>js/</code> for the stepper, widget and quiz engines, <code>quiz/</code> for the per-module question data, <code>img/</code> for the fourteen static diagrams.</li>
+  <li><b>No build step to read it.</b> The pages are plain HTML; you can open <code>index.html</code> from a file manager and everything works, including the quizzes, because the question data is loaded as a script rather than fetched.</li>
+  <li><b>No tracking, no analytics, no external fonts or scripts.</b> Nothing is requested from the network after the page loads.</li>
+  <li><b>Accessible by construction</b>: every diagram has a text description in its <code>&lt;img alt&gt;</code> and inside the SVG; colour is never the only signal (verdicts are words, not just green and red); every control is a native button, checkbox, slider or radio, so keyboard and touch both work; the layout is fluid down to 360 px.</li>
+</ul>
+
+<h2 id="honesty">Two things this site does that most course sites do not</h2>
+<p><b>It marks contested claims.</b> Three sources in the syllabus contain a statement that does not survive checking — a reversed t-score direction, a security metric that departs from its standard definition, and a “zero overhead” claim contradicted by the paper's own resource table. Each is shown with the paper's wording, the external source that contradicts it, and the corrected statement. They are listed together in the <a href="sources.html#contested">sources page</a>.</p>
+<p><b>It separates what is derived from what is quoted.</b> Every derivation on this site is worked from the definitions in the text, with a hand-checkable numerical example; where an arithmetic result is mine rather than a source's, the citation list says so.</p>
+
+<h2 id="start">Start here</h2>
+<p>If you have 50 minutes now, read <a href="modules/m01-chips-gates-rtl.html">Module 01</a>. If you want the research picture first, read <a href="modules/m14-open-problems.html">Module 14</a>'s table of open problems and then come back — but be warned that the table assumes the vocabulary of Modules 01–06.</p>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="sources.html">All sources</a>.</p></p>
+</footer>
+<script src="assets/js/stepper.js"></script>
+<script src="assets/js/widgets.js"></script>
+<script src="assets/js/quiz.js"></script>
+
+</body>
+</html>

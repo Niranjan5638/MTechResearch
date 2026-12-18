@@ -1,0 +1,165 @@
+<p class="kicker">Module 04 · Verification</p>
+<h1>Proving a synthesis step correct: FSMD equivalence</h1>
+<p class="lede">Allocation and binding rewrote your variables into a handful of shared registers. Did the tool get it right? This module rebuilds the register-sharing verification paper from its own definitions: two machines, one mapping, a finite set of paths, and a proof that every computation matches.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 70 minutes</li>
+  <li><b>Prerequisites</b> Modules 01–03</li>
+  <li><b>Sources</b> RSV p.1–6 (all six pages)</li>
+  <li><b>You will</b> check one path pair of the diffeq example by hand</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>state the problem this paper solves, and why the variable-to-register map being non-bijective makes it hard;</li>
+    <li>define an FSMD, a path, a computation, and equivalence of two FSMDs;</li>
+    <li>explain the finite path cover and why it avoids enumerating computations;</li>
+    <li>explain cut-points, the Floyd–Hoare connection, and the verification algorithm;</li>
+    <li>explain why the method works for both carrier-based and value-based register optimisation — and state the assumption it relies on.</li>
+  </ol>
+</div>
+
+<h2 id="problem">The problem, in one paragraph</h2>
+<p>Data-path synthesis takes a scheduled behaviour (variables, operations, control steps) and produces RTL (registers, functional units, multiplexers). Registers are shared, so several variables live in one register at different times, and with value-based optimisation the same value can be in different registers at different times. The mapping from variables to registers is therefore not one-to-one (RSV, p.1). The paper's question is: <i>given the behaviour before this step and the RTL after it, can we prove that the sharing is correct?</i> Its answer is a formal equivalence check between two machines, and its selling point is that the check is independent of <i>how</i> the tool optimised registers, and works for both data-intensive and control-intensive specifications (RSV, p.1).</p>
+
+<h2 id="fsmd">The model: FSMD, path, computation</h2>
+<p>An <b>FSMD</b> (finite state machine with data path) is defined in the paper as the ordered tuple</p>
+<p class="eq">⟨Q, q₀, I, V, O, f : Q × 2<sup>S</sup> → Q, h : Q × 2<sup>S</sup> → U⟩ <span class="num">(4.1)</span></p>
+<p>where Q is the set of states, q₀ the reset state, I the inputs, V the variables (registers), O the outputs, f the next-state function and h the update function, both taking a state and a set of expressions and returning a state or a set of updates (RSV, p.2). Do not memorise the tuple; memorise the sentence: <b>a state, a way to move to the next state, and a way to update the variables</b>.</p>
+<ul>
+  <li>A <b>path</b> is a finite sequence of states and transitions, q<sub>i</sub> → q<sub>j</sub>, annotated with the conditions and updates along it (RSV, p.2).</li>
+  <li>A <b>computation</b> is a finite walk from the reset state back to the reset state with no intermediate visit to q₀ — one full run of the program (RSV, p.2).</li>
+</ul>
+<div class="box def">
+  <span class="label">Definition (equivalence, RSV p.4)</span>
+  <p>Two FSMDs M₁ and M₂ are <b>equivalent</b> if for every computation c₁ of M₁ there is a computation c₂ of M₂ that produces the same sequence of outputs from the same inputs, and vice versa.</p>
+  <p><b>The catch.</b> An FSMD can contain an exponential number of computations, so enumerating them is not feasible (RSV, p.4). Every real verification method in this field is a way around that sentence.</p>
+</div>
+
+<h2 id="path-cover">The finite path cover</h2>
+<p>The way around it is a change of object. Instead of comparing computations, compare a finite set of <b>paths</b> that covers all computations:</p>
+<div class="box def">
+  <span class="label">Definition (finite path cover, RSV p.4)</span>
+  <p>A finite set of paths P = {p₀, p₁, …, p<sub>k</sub>} <b>covers</b> an FSMD M if every computation of M can be written as a concatenation of paths from P. Then (Theorem 1 of the paper) M₁ and M₂ are equivalent if there is a finite path cover P₁ of M₁ and a path cover P₂ of M₂ such that each p<sub>1i</sub> is equivalent to the corresponding p<sub>2i</sub>.</p>
+</div>
+<p>The cover is built by <b>cut-points</b>: the reset state is a cut-point, and so is every state from which the flow diverges. Each path in the cover runs from one cut-point to the next with no cut-point in between. The paper notes that this is the same decomposition as Floyd–Hoare program verification, and that these rules cut every loop in at least one cut-point because every internal loop has an exit (RSV, p.5).</p>
+<p>The pay-off is arithmetic, and it is worth doing it explicitly.</p>
+<div class="box math">
+  <span class="label">Derivation 4.1 — why a path cover is cheaper than enumerating computations</span>
+  <p><b>Symbols.</b> Let the FSMD have m branch states, each with two outgoing transitions. A computation is a walk from q₀ back to q₀.</p>
+  <p><b>Step 1 — count computations.</b> Each time control passes a branch state it takes one of two edges. If a computation passes r branch states, there are 2<sup>r</sup> different computations with that shape, and loops allow r to grow without bound. <span class="why">Why: independent binary choices multiply.</span></p>
+  <p><b>Step 2 — count paths in a cover built from cut-points.</b> Every path ends at a cut-point, and every cut-point is either q₀ or a divergence state. So the number of paths is at most the number of cut-points, and in practice comparable to the number of states.</p>
+  <p><b>Step 3 — compare with the paper's own table.</b></p>
+  <div class="table-wrap">
+  <table>
+    <caption>Table 4.1 — the paper's benchmark data (RSV, p.6, Table 2), reproduced as numbers only.</caption>
+    <thead><tr><th>Benchmark</th><th class="num">variables</th><th class="num">registers</th><th class="num">states</th><th class="num">paths</th><th class="num">CPU time</th></tr></thead>
+    <tbody>
+      <tr><td>EWF</td><td class="num">38</td><td class="num">17</td><td class="num">20</td><td class="num">1</td><td class="num">2.174 ms</td></tr>
+      <tr><td>IIRF</td><td class="num">24</td><td class="num">18</td><td class="num">16</td><td class="num">1</td><td class="num">1.922 ms</td></tr>
+      <tr><td>DCT</td><td class="num">53</td><td class="num">26</td><td class="num">24</td><td class="num">1</td><td class="num">2.048 ms</td></tr>
+      <tr><td>DIFFEQ</td><td class="num">13</td><td class="num">10</td><td class="num">14</td><td class="num">3</td><td class="num">1.874 ms</td></tr>
+      <tr><td>GCD</td><td class="num">3</td><td class="num">2</td><td class="num">5</td><td class="num">4</td><td class="num">1.955 ms</td></tr>
+      <tr><td>MODN</td><td class="num">7</td><td class="num">6</td><td class="num">7</td><td class="num">8</td><td class="num">1.851 ms</td></tr>
+      <tr><td>TLC</td><td class="num">11</td><td class="num">11</td><td class="num">7</td><td class="num">12</td><td class="num">2.512 ms</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Step 4 — read the table.</b> Path counts are small and of the same order as state counts: 1 path for the data-intensive designs (one straight line, no branches), and 3–12 for the control-intensive ones. The number of <i>computations</i> of the same machines is unbounded. That gap is the whole method. Note also the sharing itself: 53 variables became 26 registers in DCT (RSV, p.6).</p>
+</div>
+
+<figure>
+  <img src="../assets/img/m04-fsmd.svg" alt="Two four-state machines for the diffeq example, one over variables and one over registers, linked by a mapping f-rb." width="720" height="330">
+  <figcaption><b>Figure 4.1 — the shape of the proof.</b> Left: M₁ after scheduling, in terms of variables x, y, x1, y1. Right: M₂ after allocation and binding, in terms of registers. The register names in the figure are illustrative; the paper's mapping is a set of tuples ⟨variable, start, end⟩ saying which variable a register holds over which range of states (RSV, p.4).</figcaption>
+</figure>
+
+<h2 id="algorithm">The verification algorithm</h2>
+<p>With the machines, the state mapping f<sub>sm</sub> and the register-binding map f<sub>rb</sub> in hand (all three are by-products of the synthesis tool, RSV, p.6), the algorithm is short:</p>
+<ol>
+  <li>insert cut-points in M₁ and M₂;</li>
+  <li>find the path covers P₁ and P₂;</li>
+  <li>for each path α in P₁, find its corresponding path β in P₂ using f<sub>sm</sub>, and check α ≃ β using f<sub>rb</sub>;</li>
+  <li>if any pair fails, report “not equivalent”; otherwise report “equivalent” (RSV, p.5).</li>
+</ol>
+<p>The check inside step 3 is the interesting part: it <b>symbolically simulates</b> both paths, and at the end state of the path compares each register's value with the value of the variable that f<sub>rb</sub> says it should hold. Because the comparison is made register-by-register against the corresponding variable, the algorithm does not care whether the tool used carrier-based or value-based optimisation (RSV, p.5).</p>
+
+<h2 id="schemes">Carrier-based versus value-based sharing</h2>
+<div class="table-wrap">
+<table>
+  <caption>Table 4.2 — the two optimisation families, as the paper describes them (RSV, p.5, §4.1).</caption>
+  <thead><tr><th></th><th>Carrier-based</th><th>Value-based</th></tr></thead>
+  <tbody>
+    <tr><td>When two variables share a register</td><td>their lifetimes do not overlap</td><td>they use the same data value, or the live spans of the values they use do not overlap</td></tr>
+    <tr><td>Variable → register relation</td><td>many-to-one</td><td>many-to-many</td></tr>
+    <tr><td>What stays true in every state</td><td colspan="2">each register holds the value of exactly one variable (its <i>corresponding variable</i> in that state), and each variable is in exactly one register</td></tr>
+  </tbody>
+</table>
+</div>
+<p>That last row is the invariant the proof leans on. Value-based sharing is the harder case, because a variable may live in different registers in different states, and the same value may be assigned to different variables — but at any single state the “one register, one value, one corresponding variable” property still holds, so the path-end comparison still works (RSV, p.5).</p>
+
+<h2 id="step">Step-through: checking one path pair by hand</h2>
+<p>The first two states of the diffeq example. M₁ updates variables, M₂ updates registers, and f<sub>rb</sub> says which variable each register should hold. Step through and do the arithmetic yourself as it appears.</p>
+
+<div class="stepper" data-stepper="m04" tabindex="0" role="group" aria-label="Step-through of a symbolic simulation of one path in two FSMDs">
+  <div class="stepper-stage">
+    <svg viewBox="0 0 700 290" width="700" height="290" role="img" aria-label="Symbolic values of variables in machine M1 and registers in machine M2 along one path">
+      <rect width="700" height="290" fill="#ffffff"/>
+      <text x="30" y="34" font-family="system-ui" font-size="13" font-weight="700" fill="#131a22">M₁ (variables)</text>
+      <text x="380" y="34" font-family="system-ui" font-size="13" font-weight="700" fill="#131a22">M₂ (registers)</text>
+      <g font-family="ui-monospace, monospace" font-size="13" fill="#131a22">
+        <text x="30" y="80" data-step="1 2 3 4 5">q0:  x1 := In</text>
+        <text x="30" y="104" data-step="1 2 3 4 5">     y  := 0</text>
+        <text x="30" y="150" data-step="2 3 4 5">q1:  y1 := y + x1</text>
+        <text x="30" y="196" data-step="3 4 5">values: x1 = In, y = 0, y1 = In</text>
+        <text x="380" y="80" data-step="1 2 3 4 5">q0:  R1 := In</text>
+        <text x="380" y="104" data-step="1 2 3 4 5">     R2 := 0</text>
+        <text x="380" y="150" data-step="2 3 4 5">q1:  R3 := R2 + R1</text>
+        <text x="380" y="196" data-step="3 4 5">values: R1 = In, R2 = 0, R3 = In</text>
+      </g>
+      <g font-family="system-ui" font-size="12" fill="#6b3fa0">
+        <text x="30" y="240" data-step="4 5">f_rb:  R1 ↔ x1   R2 ↔ y   R3 ↔ y1   (in these states)</text>
+      </g>
+      <g font-family="system-ui" font-size="13" font-weight="700" fill="#1c6b3a">
+        <text x="30" y="270" data-step="5">Match: R1 = In = x1,  R2 = 0 = y,  R3 = In = y1  →  paths equivalent</text>
+      </g>
+      <g font-family="system-ui" font-size="13" font-weight="700" fill="#9b2020">
+        <text x="30" y="270" data-step="0">No values computed yet — press Next.</text>
+      </g>
+    </svg>
+  </div>
+  <div class="stepper-controls">
+    <button data-prev type="button">← Previous</button>
+    <span class="stepper-status" aria-live="polite"></span>
+    <button data-next type="button">Next →</button>
+  </div>
+  <p class="stepper-caption"></p>
+  <script type="application/json" class="stepper-steps">[
+    "Step 0: two machines, one path each, nothing evaluated. The input In is symbolic — it stands for any 32-bit value, which is why one check covers all inputs.",
+    "Step 1: simulate state q0 in both machines. M₁ sets x1 := In and y := 0. M₂ sets R1 := In and R2 := 0. Nothing has been compared yet.",
+    "Step 2: simulate state q1. M₁ computes y1 := y + x1 = 0 + In. M₂ computes R3 := R2 + R1 = 0 + In. The same arithmetic on different names.",
+    "Step 3: collect the end-of-path values. M₁: x1 = In, y = 0, y1 = In. M₂: R1 = In, R2 = 0, R3 = In.",
+    "Step 4: apply the register-binding map f_rb, which the synthesis tool produced: in these states R1 corresponds to x1, R2 to y, R3 to y1.",
+    "Step 5: compare register by register. R1 = In = x1 ✓, R2 = 0 = y ✓, R3 = In = y1 ✓. This path pair is equivalent; the algorithm moves to the next path in the cover."
+  ]</script>
+</div>
+
+<div class="box warn">
+  <span class="label">The assumption you must notice</span>
+  <p>The proof works because M₁ and M₂ have the <b>same state structure</b>. The paper says so twice: reduction of total execution time “is not considered in this phase. So, the FSMD structure in the output does not change in this phase” (RSV, p.3), and later “the structure of both M₁ and M₂ would be the same and have equal number of states” (RSV, p.5). That is what makes path-to-path correspondence possible.</p>
+  <p>This is a scope assumption, not an error — but it is exactly the assumption a modern flow may break, because tools that schedule and bind together can change the number of control steps. If you ever want a research problem from this paper, that sentence is where to start. The paper also notes that a stronger equivalence checker exists in its companion work and that it deliberately restricted the checker here, because register-sharing verification does not need the stronger one (RSV, p.5).</p>
+</div>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m04"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>RSV</b> — “Register Sharing Verification During Data-path Synthesis” (Karfa, Mandal, Sarkar, Reade), ICCTA 2007. Pages used: p.1 (abstract and introduction: non-bijective mapping, carrier- and value-based optimisation, FSMD equivalence approach, independence from the optimisation mechanism); p.2 (FSMD tuple; the input and output of the datapath-synthesis phase as M₁ and M₂; the mapping function f<sub>rb</sub>; paths and computations; the DIFFEQ example); p.3 (the phase does not change the FSMD structure); p.4 (Definition 3, Definition 4, Theorem 1, the exponential number of computations, the mapping f<sub>rb</sub> as tuples ⟨v, start, end⟩); p.5 (cut-points, Floyd–Hoare, the verification algorithm, §4.1 carrier- versus value-based sharing, §4.2 data- versus control-intensive); p.6 (Table 2: variables, registers, states, paths, CPU time; conclusion).</li>
+    <li>External: Gajski &amp; Ramachandran, “Introduction to high-level synthesis”, <i>IEEE Design &amp; Test of Computers</i> 11(4), 1994 — <a href="https://ieeexplore.ieee.org/document/329454/">ieeexplore.ieee.org/document/329454</a> (binding as resource sharing; storage binding assigns variables to storage units; the compatibility-graph view used in Module 02).</li>
+    <li>External: R. E. Bryant, “Graph-Based Algorithms for Boolean Function Manipulation”, <i>IEEE Transactions on Computers</i> C-35(8), 1986 — <a href="https://doi.org/10.1109/TC.1986.1676819">doi.org/10.1109/TC.1986.1676819</a> (equivalence checking by canonical representation; the alternative to path-based reasoning used here).</li>
+  </ol>
+  <p class="small">The arithmetic in the step-through is mine, done on the paper's example; the register names R1–R3 are illustrative, because the paper's figure labels them differently. The claim that the path count is small relative to the computation count is read directly off Table 2 (p.6).</p>
+</div>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M05 · Reverse engineering RTL back to C — IC Verify &amp; Secure</title>
+<meta name="description" content="RTL-C, SD-C, and how Daikon's likely invariants recover which register held which variable.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="../index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="../index.html">Home</a>
+    <a href="../index.html#modules" aria-current="page">Modules</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../sources.html">Sources</a>
+    <a href="../reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#why">Why anyone wants this</a></li>
+      <li><a href="#rtl-c">RTL-C and SD-C: two half-views of the same design</a></li>
+      <li><a href="#daikon">Daikon, and what “likely invariant” means</a></li>
+      <li><a href="#postprocess">Three things that go wrong, and the fixes</a></li>
+      <li><a href="#results">Results, and where the cost sits</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#citations">Citations for this module</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">Module 05 · Reverse engineering</p>
+<h1>Reverse engineering RTL back to C</h1>
+<p class="lede">Module 04 proved that the register sharing was correct, given the mapping the tool used. This module asks the opposite question: given only the Verilog, can you recover which register held which variable, and get the original C back? The answer is dynamic analysis with Daikon.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 55 minutes</li>
+  <li><b>Prerequisites</b> Modules 02–04</li>
+  <li><b>Sources</b> REV p.1–6 (all six pages)</li>
+  <li><b>You will</b> read invariants and choose the right mapping</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>say what RTL-C and SD-C are and why both are needed;</li>
+    <li>explain how Daikon finds likely invariants and why “likely” is the correct word;</li>
+    <li>derive the probability that an equality invariant is a coincidence, given N test cases;</li>
+    <li>explain the three post-processing fixes the paper needs: transitivity, copy propagation, and Mealy versus Moore modelling;</li>
+    <li>read the paper's results table and say where the cost is.</li>
+  </ol>
+</div>
+
+<h2 id="why">Why anyone wants this</h2>
+<p>Three reasons appear in the paper's own introduction: algorithm developers can use an HLS tool more effectively if they can see what it did; simulation-based verification of HLS output gets faster if you can compare at the C level; and reverse engineering is itself a threat model — the ability to recover high-level behaviour from RTL is what an IP thief wants (REV, p.1). It also closes a loop with Module 04: that module assumed f<sub>rb</sub> was handed to you by the tool. Here nothing is handed to you.</p>
+
+<h2 id="rtl-c">RTL-C and SD-C: two half-views of the same design</h2>
+<p>The framework builds two programs and combines them state by state.</p>
+<ul>
+  <li><b>RTL-C</b> is the RTL rewritten as C <i>in terms of registers</i>. The Verilog is parsed (pyverilog, giving an AST) and walked breadth-first; the controller FSM and the datapath together become a C-like FSMD where the variables are the physical registers (REV, p.2).</li>
+  <li><b>SD-C</b> is the scheduled C code <i>in terms of the original variables</i>. It is recovered by decoding the scheduling information: which operations happen in which state (REV, p.1, p.2).</li>
+</ul>
+<p>Each alone is useless for the mapping: RTL-C knows the registers but not what they meant; SD-C knows the names but not where they live. Combined — same states, both programs — the two views contain, for every state, both names for the same value. That is precisely the situation in which an invariant detector can help.</p>
+
+<figure>
+  <img src="../assets/img/m05-reverse.svg" alt="Verilog RTL is abstracted to RTL-C, the schedule is decoded to SD-C, both are combined and given to Daikon, which yields a register-to-variable mapping used to rewrite C." width="720" height="340">
+  <figcaption><b>Figure 5.1 — the flow.</b> Note where the human is: the paper states that the RTL-C and SD-C codes “are combined manually and the rest of the flow is automated” (REV, p.5). That is the first limitation to notice.</figcaption>
+</figure>
+
+<h2 id="daikon">Daikon, and what “likely invariant” means</h2>
+<p>Daikon runs a program, observes the values of variables at chosen program points, and reports properties that held in every observed execution. It checks a grammar of candidate properties (about 75 of them) against the observed trace and discards any property that a sample contradicts (Ernst et al. 2007).</p>
+<p>Two words in that sentence carry all the risk. <b>Observed</b>: the invariants are only as good as the test cases. <b>Likely</b>: a property that held in the trace need not hold in general. Daikon mitigates this with a null-hypothesis test — it estimates the probability that a property would appear by chance and reports it only if that probability is below a confidence parameter (Ernst et al. 2007). Here is the arithmetic for the case this paper cares about.</p>
+
+<div class="box math">
+  <span class="label">Derivation 5.1 — how surprising is an equality invariant?</span>
+  <p><b>Symbols.</b> Let r be a 32-bit register and v a 32-bit variable. Suppose their values are unrelated and uniformly distributed. We run N test cases and, in every one, observe r = v.</p>
+  <p><b>Step 1 — probability of a coincidence on one test case.</b> If the two values are independent and uniform over 2³² possibilities, then P(r = v) = 1/2³². <span class="why">Why: for each of the 2³² values of r there is exactly one value of v that matches, out of 2³² equally likely values.</span></p>
+  <p><b>Step 2 — probability of a coincidence on all N cases.</b> Independent observations multiply, so P(all N match) = (1/2³²)<sup>N</sup> = 2<sup>−32N</sup>.</p>
+  <p><b>Step 3 — put numbers in.</b> The paper uses 100 test cases per benchmark (REV, p.6, column NOTC). Then 2<sup>−32×100</sup> = 2<sup>−3200</sup> ≈ 10<sup>−963</sup>. <span class="why">Why this is not zero: the equality could still fail on an input you did not test. That is the difference between “likely” and “proved”, and it is why the paper verifies its result again by simulation.</span></p>
+  <p><b>Step 4 — what the number buys you.</b> A coincidence is not the main risk at 100 cases. The real risk is <b>coverage</b>: if your test cases never reach a state, or always take the same branch, an equality can hold on every observed path and still be wrong on the unobserved one. That is why the paper generates test cases with KLEE to cover all paths of the combined code (REV, p.6).</p>
+</div>
+
+<h2 id="postprocess">Three things that go wrong, and the fixes</h2>
+<p>Raw Daikon output does not hand you the mapping on a plate. The paper documents three cases; each is a small piece of reasoning worth following.</p>
+<ol>
+  <li><b>Transitivity.</b> Daikon may report r == a, r == b and r == c, but miss the pair you actually need. If r == a and a == b then r == b, so close the relation transitively. The paper's Example 2 does exactly this for <code>mat1_q0</code>, <code>mat1_addr_1</code>, <code>mat1_load</code> and <code>mat1_load_reg_651</code> (REV, p.5).</li>
+  <li><b>Copy propagation.</b> SD-C may contain copies, so two SD-C variables always hold the same value, and Daikon reports one register as equal to both. Since both hold the same value, either choice is correct. The paper's Example 3 shows <code>res1_load_1_reg161</code> matching both <code>add_ln12</code> and <code>res1_load_1</code> (REV, p.5).</li>
+  <li><b>Mealy versus Moore controllers.</b> In a Moore machine operations belong to states; in a Mealy machine they belong to transitions. The framework models states as functions for Moore and transitions as functions for Mealy, so invariants are read at the right program point (REV, p.5).</li>
+</ol>
+
+<div class="widget" data-widget="mapvar">
+  <p class="wtitle">Interactive · read the invariants, pick the variable</p>
+</div>
+
+<h2 id="results">Results, and where the cost sits</h2>
+<div class="table-wrap">
+<table>
+  <caption>Table 5.1 — the paper's Table I (REV, p.6), reproduced as numbers. Columns: inputs, C lines, SD-C lines, RTL-C lines, states, variables, registers, mappings required, mappings found by Daikon, mappings after post-processing, test cases, runtime.</caption>
+  <thead><tr><th>Benchmark</th><th class="num">#in</th><th class="num">#C</th><th class="num">#SD-C</th><th class="num">#RTL-C</th><th class="num">states</th><th class="num">vars</th><th class="num">regs</th><th class="num">need</th><th class="num">got</th><th class="num">after</th><th class="num">tests</th><th class="num">time (s)</th></tr></thead>
+  <tbody>
+    <tr><td>Diffeq</td><td class="num">4</td><td class="num">14</td><td class="num">30</td><td class="num">389</td><td class="num">5</td><td class="num">15</td><td class="num">7</td><td class="num">15</td><td class="num">15</td><td class="num">15</td><td class="num">100</td><td class="num">1.32</td></tr>
+    <tr><td>Matrixop</td><td class="num">2</td><td class="num">33</td><td class="num">274</td><td class="num">3771</td><td class="num">17</td><td class="num">90</td><td class="num">32</td><td class="num">75</td><td class="num">64</td><td class="num">75</td><td class="num">100</td><td class="num">931.7</td></tr>
+    <tr><td>Waka</td><td class="num">20</td><td class="num">34</td><td class="num">133</td><td class="num">585</td><td class="num">3</td><td class="num">21</td><td class="num">8</td><td class="num">19</td><td class="num">16</td><td class="num">19</td><td class="num">100</td><td class="num">5.0</td></tr>
+    <tr><td>Motion</td><td class="num">10</td><td class="num">52</td><td class="num">101</td><td class="num">909</td><td class="num">5</td><td class="num">42</td><td class="num">21</td><td class="num">44</td><td class="num">43</td><td class="num">44</td><td class="num">100</td><td class="num">7.89</td></tr>
+    <tr><td>ARFNC</td><td class="num">15</td><td class="num">54</td><td class="num">68</td><td class="num">743</td><td class="num">5</td><td class="num">28</td><td class="num">12</td><td class="num">28</td><td class="num">28</td><td class="num">28</td><td class="num">100</td><td class="num">4.55</td></tr>
+    <tr><td>ARFNB</td><td class="num">17</td><td class="num">48</td><td class="num">63</td><td class="num">1185</td><td class="num">7</td><td class="num">56</td><td class="num">21</td><td class="num">58</td><td class="num">58</td><td class="num">58</td><td class="num">100</td><td class="num">173.51</td></tr>
+    <tr><td>Parker</td><td class="num">6</td><td class="num">51</td><td class="num">67</td><td class="num">330</td><td class="num">2</td><td class="num">23</td><td class="num">2</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">100</td><td class="num">0.456</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Read three things out of that table. <b>First</b>, registers are far fewer than variables — 7 registers for 15 variables in Diffeq, 32 for 90 in Matrixop — which is the same sharing Module 02 explained, seen from the other end. <b>Second</b>, most mappings come straight out of Daikon (column “got”), with post-processing closing the gap for Matrixop, Waka and Motion. <b>Third</b>, the cost is not linear in design size: Matrixop takes 931.7 s against 1.32 s for Diffeq, driven by 3771 lines of RTL-C and 17 states.</p>
+<p>The paper also reports its own correctness check, and it is the honest kind: it rewrites RTL-C with the recovered mapping, simulates, and compares against the original C; outputs match on all benchmarks, and the authors state plainly that simulation “does not provide formal correctness proof” (REV, p.6). Notice the contrast with Module 04, which does give a proof. Both styles are normal in this field, and knowing which one you are reading is part of judging a paper.</p>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m05"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>REV</b> — “Reverse Engineering Register to Variable Mapping in High-level Synthesis” (Abderehman, Gupta, Karfa). Pages used: p.1 (framework overview: RTL-C from RTL, SD-C from scheduling information, Daikon on the combined program, rewriting RTL-C; the non-bijective mapping); p.2 (RTL-C extraction from Verilog with pyverilog, breadth-first; controller FSM and datapath; the RTL-C FSMD); p.3 (Daikon as dynamic invariant detection; combining SD-C and RTL-C); p.4 (state-wise invariants for the diffeq example); p.5 (Example 2 transitivity; Example 3 copy propagation; Mealy and Moore modelling; the flow is combined manually; benchmarks and tool: Vivado HLS, pyverilog); p.6 (Table I; test-case generation with KLEE; correctness by simulation, not formal proof; conclusion).</li>
+    <li>External: M. D. Ernst et al., “The Daikon system for dynamic detection of likely invariants”, <i>Science of Computer Programming</i> 69(1–3), 2007, pp. 35–45 — <a href="https://doi.org/10.1016/j.scico.2007.01.015">doi.org/10.1016/j.scico.2007.01.015</a> (about 75 candidate properties; likely invariants; the null-hypothesis test used to avoid reporting coincidences; accuracy depends on the test cases).</li>
+    <li>External: Gajski &amp; Ramachandran, “Introduction to high-level synthesis”, <i>IEEE Design &amp; Test of Computers</i> 11(4), 1994 — <a href="https://ieeexplore.ieee.org/document/329454/">ieeexplore.ieee.org/document/329454</a> (the FSMD view of a synthesised datapath, used here to check what RTL-C is).</li>
+  </ol>
+  <p class="small">The probability arithmetic in Derivation 5.1 is mine, not the paper's; the paper justifies its mappings by coverage of all paths plus simulation (REV, p.6).</p>
+</div>
+<nav class="pager" aria-label="Module navigation">
+<a class="prev" href="m04-fsmd-equivalence.html"><span>Previous</span>← M04 Proving a synthesis step correct: FSMD equivalence</a><a class="next" href="m06-threat-landscape.html"><span>Next</span>M06 The hardware-security threat landscape →</a>
+</nav>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="../sources.html">All sources</a>.</p></p>
+</footer>
+<script src="../assets/js/stepper.js"></script>
+<script src="../assets/js/widgets.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/quiz/m05.js"></script>
+<script>window.addEventListener("DOMContentLoaded",function(){if(window.SiteQuiz)window.SiteQuiz.init();});</script>
+</body>
+</html>

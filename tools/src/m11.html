@@ -1,0 +1,153 @@
+<p class="kicker">Module 11 · Machine learning, and ML hardware</p>
+<h1>Convolutional networks and CNN-IP watermarking</h1>
+<p class="lede">Two topics meet in this paper: how a convolutional layer computes, and how to prove that a particular piece of silicon implementing it is yours. The first half is the standard CNN mathematics, derived. The second half is constraint-based watermarking, with two metrics you will meet again in any IP-protection paper.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 75 minutes</li>
+  <li><b>Prerequisites</b> Modules 02, 06; basic calculus (chain rule)</li>
+  <li><b>Sources</b> CNN p.1–4 (CNN mathematics), p.8–11 (signature and embedding), p.14–15 (metrics)</li>
+  <li><b>You will</b> convolve a 5×5 image by hand and compute a gradient</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>explain kernel, receptive field, stride, padding and feature map, and compute an output size;</li>
+    <li>compute one convolution output by hand and by code;</li>
+    <li>derive the gradient of a loss with respect to one weight through a leaky ReLU and a convolution;</li>
+    <li>explain how an 84-bit facial signature becomes register-sharing constraints in an HLS flow;</li>
+    <li>derive Pc and TT, reproduce the paper's numbers, and state where the printed Pc formula departs from the standard definition.</li>
+  </ol>
+</div>
+
+<h2 id="layers">The layer stack</h2>
+<p>The paper describes the CNN framework as a sequence of layers — convolutional, pooling, flattening, fully connected — where each layer's output feeds the next, and the convolutional layer is the computationally intensive one (CNN, p.3, p.1). The convolutional layer performs a convolution (a dot product) between a <b>kernel</b> and a <b>receptive field</b> of the input image, producing a 2-D <b>feature map</b> per kernel; kernels are the feature extractors and they slide over the input by a <b>stride</b> (CNN, p.3).</p>
+<figure>
+  <img src="../assets/img/m11-cnn.svg" alt="A CNN pipeline of input image, convolution, leaky ReLU, max pooling and fully connected layers, with the convolution formula and the watermarking step described below." width="720" height="315">
+  <figcaption><b>Figure 11.1 — the pipeline, and where the security work happens.</b> The watermark is not added to the image; it is added to the <i>hardware</i> that computes the convolution, as extra constraints during register allocation.</figcaption>
+</figure>
+
+<h2 id="conv">Convolution, derived</h2>
+<p>For a single-channel image I and a kernel H of size M × M placed with its top-left corner at (i, j), the output is</p>
+<p class="eq">y(i,j) = Σ<sub>m=0..M−1</sub> Σ<sub>n=0..M−1</sub> I(i+m, j+n) · H(m,n) <span class="num">(11.1)</span></p>
+<p>That is nine multiplications and eight additions for a 3×3 kernel, at each position. The paper's version writes the same thing with summation limits and calls the result the feature map (CNN, p.3).</p>
+<div class="box math">
+  <span class="label">Derivation 11.1 — output size, padding, and one hand-computed position</span>
+  <p><b>Symbols.</b> Input side S<sub>in</sub>, kernel side K, stride s, padding p on each side.</p>
+  <p><b>Step 1 — count the valid positions.</b> The kernel's top-left corner can start at any position where the kernel still fits: positions 0 to S<sub>in</sub> − K along each axis. So the number of positions, before padding and with stride 1, is S<sub>in</sub> − K + 1.</p>
+  <p><b>Step 2 — add padding and stride.</b> Padding adds 2p to the usable input, and a stride s skips positions, so</p>
+  <p class="eq">S<sub>out</sub> = ⌊(S<sub>in</sub> + 2p − K)/s⌋ + 1 <span class="num">(11.2)</span></p>
+  <p><b>Step 3 — the “same size” case.</b> Setting S<sub>out</sub> = S<sub>in</sub> with s = 1 requires 2p = K − 1, i.e. p = (K−1)/2. That is the paper's padding rule D = (S−1)/2, which keeps the output matrix the same size as the input (CNN, p.3). <span class="why">Why it is written with S: the paper uses S for the kernel side. With a 3×3 kernel you pad one row and one column on each side, and 5 − 3 + 2 = 4, so 4 + 1 = 5 outputs.</span></p>
+  <p><b>Step 4 — one position by hand.</b> Take the 5×5 image and the vertical-edge kernel used in the interactive widget below:</p>
+<pre><code>I = [[1,2,0,1,3],
+     [0,3,1,2,0],
+     [2,1,4,0,1],
+     [1,0,2,3,1],
+     [0,2,1,1,2]]
+
+H = [[ 1, 0,-1],
+     [ 1, 0,-1],
+     [ 1, 0,-1]]</code></pre>
+  <p>At position (0,0) the receptive field is the top-left 3×3 block. Element by element:</p>
+  <p class="eq">1·1 + 2·0 + 0·(−1) + 0·1 + 3·0 + 1·(−1) + 2·1 + 1·0 + 4·(−1) = 1 − 1 + 2 − 4 = −2</p>
+  <p>So y(0,0) = −2. A negative response means “no vertical edge here” for this kernel. <b>Check in code:</b></p>
+<pre><code>import numpy as np
+I = np.array([[1,2,0,1,3],[0,3,1,2,0],[2,1,4,0,1],[1,0,2,3,1],[0,2,1,1,2]])
+H = np.array([[1,0,-1],[1,0,-1],[1,0,-1]])
+out = np.zeros((3,3))
+for i in range(3):
+    for j in range(3):
+        out[i,j] = (I[i:i+3, j:j+3] * H).sum()
+print(out[0,0], out.shape)   # -2 (3, 3)</code></pre>
+</div>
+
+<div class="widget" data-widget="conv">
+  <p class="wtitle">Interactive · slide the filter</p>
+</div>
+
+<h2 id="relu">Activation, loss, and the gradient</h2>
+<p>After the convolution comes a non-linearity. This paper uses <b>leaky ReLU</b>, a<sub>i,j,k</sub> = max(y<sub>i,j,k</sub>, 0.01·y<sub>i,j,k</sub>), which the paper explains as a fix for the “dying ReLU” problem: plain ReLU has zero gradient for all negative inputs, so a neuron that gets stuck negative never recovers, while leaky ReLU keeps a small non-zero gradient (CNN, p.4).</p>
+<p>Then a fully connected layer, Q<sub>i,j,k</sub> = f(Σ w<sub>k</sub>a<sub>i,j,k</sub> + b<sub>k</sub>), a loss Z, an optional regulariser E = Z + ψR(α), and gradient descent α<sub>t+1</sub> = α<sub>t</sub> − τ∇<sub>α</sub>E[Z(α<sub>t</sub>)], with a momentum variant that accumulates a velocity (CNN, p.4, equations 4–13).</p>
+<div class="box math">
+  <span class="label">Derivation 11.2 — the gradient of a loss with respect to one convolution weight</span>
+  <p><b>Symbols.</b> One output y = Σ<sub>p</sub> w<sub>p</sub> a<sub>p</sub> (a dot product over the receptive field), activation a = leakyReLU(y), prediction q = a, target t, squared loss L = ½(q − t)². Learning rate τ.</p>
+  <p><b>Step 1 — differentiate the loss with respect to the prediction.</b></p>
+  <p class="eq">∂L/∂q = (q − t) <span class="num">(11.3)</span></p>
+  <p><span class="why">Why the ½: it cancels the 2 from differentiating the square, so the gradient is (q − t) — the error itself.</span></p>
+  <p><b>Step 2 — chain through the activation.</b> Leaky ReLU is piecewise linear, so its derivative is 1 where y &gt; 0 and 0.01 where y ≤ 0:</p>
+  <p class="eq">∂L/∂y = (q − t) · (1 if y &gt; 0 else 0.01) <span class="num">(11.4)</span></p>
+  <p><span class="why">Why a piecewise constant: a linear function has constant slope. This is exactly the “gradient is never zero” property the paper argues for (CNN, p.4).</span></p>
+  <p><b>Step 3 — chain through the convolution.</b> Since y = Σ w<sub>p</sub>a<sub>p</sub>, we have ∂y/∂w<sub>p</sub> = a<sub>p</sub>, so</p>
+  <p class="eq">∂L/∂w<sub>p</sub> = (∂L/∂y) · a<sub>p</sub> <span class="num">(11.5)</span></p>
+  <p><span class="why">Why a<sub>p</sub>: the weight multiplies that input, so its influence on the output is proportional to the input it multiplies. This is why large activations get large weight updates.</span></p>
+  <p><b>Step 4 — worked numbers.</b> Suppose y = −0.4 (so the leaky branch applies, slope 0.01), a = 0.01 × (−0.4) = −0.004, target t = 1, so q = −0.004 and ∂L/∂q = −0.004 − 1 = −1.004. Then ∂L/∂y = −1.004 × 0.01 = −0.01004. With a receptive-field input a<sub>p</sub> = 3, ∂L/∂w<sub>p</sub> = −0.01004 × 3 = −0.0301. With τ = 0.1, the update is w<sub>p</sub> ← w<sub>p</sub> − 0.1 × (−0.0301) = w<sub>p</sub> + 0.00301.</p>
+  <p>Note how small the step is: because y is negative, the leaky slope 0.01 shrinks the gradient by 100×. That is the trade-off the paper names — leaky ReLU sacrifices hard-zero sparsity for a gradient that never vanishes (CNN, p.4).</p>
+</div>
+
+<div class="box warn">
+  <span class="label">Contested claim · “leaky ReLU performs better than ReLU”</span>
+  <p>The paper concludes its discussion of activation functions with “Therefore leaky ReLU performs better than ReLU” (CNN, p.4).</p>
+  <p><b>What the original source says.</b> Leaky ReLU was introduced by Maas, Hannun and Ng (2013). Their experiments found that rectifier networks clearly beat sigmoidal ones, but on the comparison that matters here they report: “The choice of rectifier function used in the DNN appears unimportant for both frame-wise and WER metrics. Both the leaky and standard ReL networks perform similarly, suggesting the leaky rectifiers' non-zero gradient does not substantially impact training optimization.”</p>
+  <p><b>Corrected statement:</b> leaky ReLU removes the dying-ReLU failure mode by construction, but “performs better” is not established; the paper that introduced it found performance statistically similar to ReLU, with leaky units converging slightly faster in training. In practice the choice is task-dependent, and both are used. <b>Why this matters for your research:</b> a hardware paper may choose an activation for reasons of arithmetic cost or gradient behaviour; that is a legitimate engineering choice, but it should not be justified by a claim the ML literature does not make.</p>
+</div>
+
+<h2 id="watermark">The watermark: from a face to register constraints</h2>
+<p>Now the security half. The threat is IP counterfeiting: a third-party core in an SoC may be fake, and a counterfeit core may contain hidden malicious logic that leaks data, dissipates excessive heat, degrades performance or fails before the warranty ends (CNN, p.2). The defence is a signature embedded in the design, so that a suspect design can be checked for the owner's mark.</p>
+<p>The steps, as the paper gives them (CNN, p.8):</p>
+<ol>
+  <li>capture the vendor's facial image on a fixed grid, so that head position does not matter;</li>
+  <li>mark <b>nodal points</b> and name the features between them (the paper's set is abbreviated HFH, IPD, BOB, IOB, OB, WNR, WF, HF, WNB, NB, OCW);</li>
+  <li>measure each feature with the Manhattan distance and convert each dimension to binary;</li>
+  <li>concatenate the binary values in an order chosen by the vendor — the <b>signature</b>. For the paper's example this is <b>84 bits</b> (39 zeros, 45 ones);</li>
+  <li>split the signature across the datapaths. With K = 3 kernels and unrolling factor UF = 2 there are six datapaths, so the 84 bits become six 14-bit parts, assigned by a decision rule (CNN, p.8, Table I);</li>
+  <li>encode each part as constraints on the register allocation table: a <b>0</b> bit means “implant an edge between even pairs of storage variables”, a <b>1</b> bit means “between odd pairs” (CNN, p.9).</li>
+</ol>
+<p>The constraints are then embedded into the register allocation table, forcing some storage variables into distinct registers — the table shows V0–V34 allocated to R1–R18 across control steps C0–C10 (CNN, p.9–10). The claim is that no extra register is needed for this, because the constraints are satisfied by rearranging the existing allocation (CNN, p.10).</p>
+
+<h2 id="metrics">Pc and TT: the two security metrics</h2>
+<p>The paper measures strength with <b>probability of coincidence</b> (Pc) and <b>tamper tolerance</b> (TT). As printed (CNN, p.14, equations 20 and 21):</p>
+<p class="eq">Pc = (1 − 1/Ψ)<sup>Ω</sup>&nbsp;&nbsp;&nbsp;&nbsp; TT = ∇<sup>Ω</sup> <span class="num">(11.6)</span></p>
+<p>where Ψ is the number of registers (colours) in the colour-interval graph before embedding, Ω is the number of constraint edges implanted, and ∇ is the number of distinct digit types in the signature — 2 for a binary signature (CNN, p.14–15).</p>
+<div class="box math">
+  <span class="label">Derivation 11.3 — reproduce the paper's numbers</span>
+  <p><b>Step 1 — TT for a binary signature.</b> ∇ = 2 and Ω = 84, so TT = 2⁸⁴. Compute: 2⁸⁴ = 2⁸⁰ × 2⁴ = (1.2089 × 10²⁴) × 16 = 1.93 × 10²⁵. That is exactly the figure in the abstract, “1.93E+25” (CNN, p.1). <span class="why">Why the formula is a signature space: 2⁸⁴ counts how many distinct 84-bit signatures exist. The paper reads it as the number of variants an adversary would have to try (CNN, p.15).</span></p>
+  <p><b>Step 2 — Pc needs Ψ.</b> The paper's Table VI reports Pc = 0.4577 for the images with 84 constraints. Solve (1 − 1/Ψ)⁸⁴ = 0.4577 for Ψ: take logs, 84·ln(1 − 1/Ψ) = ln 0.4577 = −0.7814, so ln(1 − 1/Ψ) = −0.009302, so 1 − 1/Ψ = 0.99074 and Ψ ≈ 108.</p>
+  <p><b>Step 3 — check the other rows.</b> With Ψ = 108: Ω = 81 gives (107/108)⁸¹ = 0.4707 (Table VI reports 0.4707 for Image 1) ✓; Ω = 83 gives 0.4620 (reported 0.4620) ✓; Ω = 84 gives 0.4577 (reported 0.4577) ✓. The formula and the table are internally consistent, and the implied Ψ = 108 is 3 × 36 registers — the three kernel datapaths of 36 registers each (CNN, p.14, Table V).</p>
+  <p><b>Step 4 — use the interactive to see the sensitivity.</b> Pc falls as either Ψ or Ω grows, and TT grows exponentially in Ω. Ten more constraint edges takes TT from 10²⁵ to 10²⁸.</p>
+</div>
+
+<div class="widget" data-widget="pc">
+  <p class="wtitle">Interactive · Pc and TT</p>
+</div>
+
+<div class="box bad">
+  <span class="label">Contested claim · what Pc means</span>
+  <p>The paper defines Pc as the “probability of coincident detection of covert security constraints with an unsecured design”, and says low Pc is desirable (CNN, p.14). The formula printed is (1 − 1/Ψ)<sup>Ω</sup>.</p>
+  <p><b>What that expression actually computes.</b> If a randomly chosen design satisfies any one given constraint with probability 1/Ψ, then (1 − 1/Ψ) is the probability it <i>fails</i> that constraint, and raising to Ω gives the probability that a random design fails <b>all</b> Ω constraints. That is not a probability of coincidence; it is a probability of being maximally different.</p>
+  <p><b>The standard definition.</b> In constraint-based watermarking, the probability of coincidence is “the probability of a non-watermarked solution carrying our watermark by coincidence”, computed as a binomial: with C constraints each satisfied by chance with probability p, Pc = Σ<sub>i=0..b</sub> C!/((C−i)! i!) · p<sup>C−i</sup>(1−p)<sup>i</sup>, where b is the number of constraints left unsatisfied (Kahng et al. 2001). With b = 0 and independent constraints, that reduces to Pc ≈ p<sup>Ω</sup> — the probability of satisfying <b>all</b> of them by luck.</p>
+  <p><b>Why I consider the standard definition correct:</b> (i) it is the definition the term was coined with, and the quantity an accused party would actually contest — “I could have produced this design by chance”; (ii) it answers the question a proof of authorship needs to answer. With Ψ = 108 and Ω = 84 the two expressions differ by about 170 orders of magnitude: (1/108)⁸⁴ ≈ 10⁻¹⁷⁰ against the printed 0.4577.</p>
+  <p><b>Corrected statement:</b> “the paper reports a constraint-satisfaction probability of 0.4577 for Ω = 84 constraints over Ψ = 108 colours; under the standard definition of probability of coincidence (Kahng et al. 2001) the corresponding figure would be of order 10⁻¹⁷⁰.”</p>
+  <p><b>What survives.</b> Because every row of the paper's comparison table uses the same formula, the <i>relative</i> comparison against the digital-signature and steganography approaches (CNN, p.14, Tables VI and VII) may still hold; it is the absolute values and their comparability with other papers that do not. This is exactly the sort of thing to check before you put a Pc number in your own paper.</p>
+</div>
+
+<div class="box warn">
+  <span class="label">Second contested claim · “zero design overhead”</span>
+  <p>The abstract says the approach “offers robust security with zero design overhead” (CNN, p.1), and the text says “no extra register is required for implanting covert secret facial information” (CNN, p.10).</p>
+  <p><b>What Table V shows.</b> Registers (36) and functional units (2M, 2A) are indeed unchanged. But the multiplexer and demultiplexer counts <i>do</i> change: for kernel 1's datapath, the 8×1 multiplexers go from 4 to 8 and the 16×1 ones from 6 to 4; the demultiplexers go from 2 to 6 and 4 to 2 (CNN, p.14, Table V). The total per datapath rises.</p>
+  <p><b>Corrected statement:</b> “the scheme adds no registers and no functional units, because the watermark is implanted by re-arranging the existing register allocation; the interconnect (multiplexer and demultiplexer) counts do change.” <b>Why it matters:</b> “zero overhead” is a strong claim that a reviewer will test against the paper's own tables. Say precisely which resource is unchanged.</p>
+</div>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m11"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>CNN</b> — “Secured Convolutional Layer IP Core in Convolutional Neural Network Using Facial Biometric” (Sengupta, Chaurasia), <i>IEEE Transactions on Consumer Electronics</i> 68(3), 2022. Pages used: p.1 (abstract: Pc up to 47% lower, TT = 1.93E+25, zero design overhead; the convolutional layer is the computationally intensive one); p.2 (counterfeit IP consequences; motivation); p.3 (CNN layer stack; kernel, receptive field, stride, feature map; padding rule D = (S−1)/2); p.4 (leaky ReLU equation; the dying-ReLU argument; the claim that leaky ReLU performs better; fully connected layer; loss; regularisation; gradient descent, SGD and momentum, equations 4–13); p.8 (facial signature generation steps; 84 bits, 39 zeros and 45 ones; six 14-bit parts); p.9 (encoding rule: 0 → even pairs, 1 → odd pairs; register allocation table; C0–C10); p.10 (no extra register required; Table II); p.11 (demonstration: 86×124 image, three 3×3 kernels, two pixels in parallel; 2×2 max pooling with stride 2); p.14 (Table V resource counts; Table VI Pc comparison; Table VII percentage reductions; equations 20 and 21 for Pc and TT; Ψ and Ω defined); p.15 (TT definition: ∇ digit types, Ω constraints; 2⁸⁴).</li>
+    <li>External: A. B. Kahng, J. Lach, W. H. Mangione-Smith, S. Mantik, I. L. Markov, M. Potkonjak, P. Tucker, H. Wang, G. Wolfe, “Constraint-based watermarking techniques for design IP protection”, <i>IEEE TCAD</i> 20(10), 2001 — <a href="https://doi.org/10.1109/43.952740">doi.org/10.1109/43.952740</a>; preprint <a href="http://web.cs.ucla.edu/~miodrag/papers/Kahng_TCAD_01.pdf">web.cs.ucla.edu/~miodrag/papers/Kahng_TCAD_01.pdf</a> (definition of Pc as the probability of a non-watermarked solution carrying the watermark by coincidence; the binomial form).</li>
+    <li>External: A. L. Maas, A. Y. Hannun, A. Y. Ng, “Rectifier Nonlinearities Improve Neural Network Acoustic Models”, 2013 — <a href="https://ai.stanford.edu/~amaas/papers/relu_hybrid_icml2013_final.pdf">ai.stanford.edu/~amaas/papers/relu_hybrid_icml2013_final.pdf</a> (leaky ReLU definition with slope 0.01; both rectifiers perform similarly in their experiments).</li>
+    <li>External: scikit-learn documentation, “Decision Trees” — <a href="https://scikit-learn.org/stable/modules/tree.html">scikit-learn.org/stable/modules/tree.html</a> (impurity weighting used in Module 10, referenced here for the constraint/feature framing).</li>
+  </ol>
+  <p class="small">The hand convolution, the gradient arithmetic and the solution for Ψ are mine, done on the paper's equations and tables. The 10⁻¹⁷⁰ comparison is my computation: (1/108)⁸⁴.</p>
+</div>

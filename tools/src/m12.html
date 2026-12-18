@@ -1,0 +1,111 @@
+<p class="kicker">Module 12 · Graph learning</p>
+<h1>Graphs, message passing and GraphSAGE</h1>
+<p class="lede">A netlist is a graph. A CDFG is a graph. A control-flow graph is a graph. If you want to apply machine learning to hardware, you will end up learning on graphs — and GraphSAGE is the paper that made graph learning <i>inductive</i>, which is the property you need when the design changes.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 70 minutes</li>
+  <li><b>Prerequisites</b> Modules 10–11; linear algebra; basic neural networks</li>
+  <li><b>Sources</b> GRAPH p.1–9 (method and results), p.18 (theorem restated in the appendix)</li>
+  <li><b>You will</b> run one aggregation round by hand</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>define graph, node features, adjacency and degree, and say what a node embedding is;</li>
+    <li>explain the difference between transductive and inductive learning, and why the second is what a hardware setting needs;</li>
+    <li>write the GraphSAGE forward-propagation step and run it by hand on a small graph;</li>
+    <li>explain why an aggregator must be permutation-invariant, and check which of mean, max and LSTM are;</li>
+    <li>write the unsupervised loss with negative sampling and explain each term;</li>
+    <li>state what Theorem 1 does and does not say.</li>
+  </ol>
+</div>
+
+<h2 id="graphs">Graphs, in the sense you need</h2>
+<p>A <b>graph</b> G = (V, E) is a set of <b>nodes</b> V and a set of <b>edges</b> E, where an edge (u, v) says u and v are related. A node's <b>degree</b> is the number of edges touching it. In a <b>feature-rich</b> graph each node v also carries a vector x<sub>v</sub> ∈ ℝ<sup>d</sup>. A <b>node embedding</b> is a low-dimensional vector z<sub>v</sub> that summarises both the node's features and its position in the graph, so that a downstream classifier can use it (GRAPH, p.1).</p>
+<p>Two hardware examples make this concrete. A netlist is a graph whose nodes are gates and whose edges are wires; a CDFG is a graph whose nodes are operations and whose edges are data dependencies (Module 02). The logic-locking survey notes that graph neural networks are now used to attack locked circuits by extracting structural features and learning to de-obfuscate them (Kamali et al. 2022, §5.2). That is the application your advisor's field is moving toward.</p>
+
+<h2 id="inductive">Transductive versus inductive</h2>
+<p>Most older node-embedding methods are <b>transductive</b>: they optimise one vector per node in one fixed graph, so a new node has no vector until you re-run training. GraphSAGE's contribution is to learn a <i>function</i> instead: given a node's features and its neighbourhood, produce its embedding. Then a node the model has never seen — a new post on Reddit, a new protein, a newly added gate — can be embedded immediately (GRAPH, p.1–2).</p>
+<p>The paper's own summary of the difference: previous approaches are inherently transductive and “do not naturally generalize to unseen nodes”; GraphSAGE learns “a function that generates embeddings by sampling and aggregating features from a node's local neighborhood” (GRAPH, p.1). It also notes that adapting a transductive method to new nodes requires extra rounds of gradient descent, and is therefore expensive (GRAPH, p.2).</p>
+
+<h2 id="algorithm">The algorithm</h2>
+<p>Algorithm 1 of the paper (GRAPH, p.4), in words:</p>
+<ol>
+  <li>initialise every node's representation to its input features: h⁰<sub>v</sub> = x<sub>v</sub>;</li>
+  <li>for each round k = 1…K: for every node, aggregate the previous round's representations of its neighbours into one vector, then combine that with the node's own previous representation, pass the concatenation through a weight matrix and a non-linearity, and renormalise to unit length;</li>
+  <li>after K rounds, z<sub>v</sub> = h<sup>K</sup><sub>v</sub> is the embedding.</li>
+</ol>
+<p class="eq">h<sup>k</sup><sub>N(v)</sub> = AGGREGATE<sub>k</sub>({h<sup>k−1</sup><sub>u</sub> : u ∈ N(v)}) <span class="num">(12.1)</span></p>
+<p class="eq">h<sup>k</sup><sub>v</sub> = σ( W<sub>k</sub> · CONCAT(h<sup>k−1</sup><sub>v</sub>, h<sup>k</sup><sub>N(v)</sub>) ),&nbsp;&nbsp; h<sup>k</sup><sub>v</sub> ← h<sup>k</sup><sub>v</sub> / ‖h<sup>k</sup><sub>v</sub>‖₂ <span class="num">(12.2)</span></p>
+<p>The intuition the paper gives: at each round, nodes gain information from one hop further away, so after K rounds a node's representation depends on its K-hop neighbourhood (GRAPH, p.4).</p>
+<figure>
+  <img src="../assets/img/m12-gnn.svg" alt="A central node v with two neighbours and their neighbours, showing two rounds of neighbourhood aggregation with a mean aggregator." width="720" height="330">
+  <figcaption><b>Figure 12.1 — two hops.</b> Round 1 gives v its neighbours' features; round 2 gives it the features of its neighbours' neighbours. The aggregator is shared by all nodes, which is what makes the model inductive.</figcaption>
+</figure>
+
+<h2 id="aggregators">Aggregators, and why symmetry is the whole game</h2>
+<p>A node's neighbours form a <b>set</b>, not a list: there is no natural first neighbour. So the aggregator must be invariant to the order of its inputs — the paper states this requirement directly, and calls such a function symmetric (GRAPH, p.5). Three candidates:</p>
+<div class="table-wrap">
+<table>
+  <caption>Table 12.1 — the three aggregators (GRAPH, p.5–6).</caption>
+  <thead><tr><th>Aggregator</th><th>Definition</th><th>Symmetric?</th><th>Notes from the paper</th></tr></thead>
+  <tbody>
+    <tr><td><b>Mean</b></td><td>element-wise mean of neighbour vectors</td><td>yes</td><td>Nearly equivalent to the GCN propagation rule; the variant that replaces concat with a mean over the node and its neighbours is called the “convolutional” aggregator, and dropping the concat costs accuracy</td></tr>
+    <tr><td><b>LSTM</b></td><td>an LSTM applied to the neighbour vectors</td><td><b>no</b> — it processes inputs in sequence</td><td>Adapted by applying it to a random permutation of the neighbours; performs strongly despite this</td></tr>
+    <tr><td><b>Pooling</b></td><td>max over neighbours of σ(W<sub>pool</sub>h<sub>u</sub> + b)</td><td>yes</td><td>Element-wise max; the paper found no significant difference between max and mean pooling</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="box math">
+  <span class="label">Derivation 12.1 — permutation invariance, checked</span>
+  <p><b>Definition.</b> A function f of a set {x₁,…,x<sub>m</sub>} is permutation-invariant if f(x₁,…,x<sub>m</sub>) = f(x<sub>π(1)</sub>,…,x<sub>π(m)</sub>) for every permutation π.</p>
+  <p><b>Mean.</b> (1/m)Σx<sub>i</sub> is a sum, and addition is commutative, so the order cannot matter. Invariant.</p>
+  <p><b>Max.</b> The maximum of a set does not depend on the order in which you look. Invariant.</p>
+  <p><b>Concatenation.</b> CONCAT(x₁, x₂) ≠ CONCAT(x₂, x₁) in general — e.g. [1,2] versus [2,1]. Not invariant, so concatenation is never used <i>across</i> neighbours; it is used between a node and its aggregate, where there are exactly two arguments in a fixed order.</p>
+  <p><b>LSTM.</b> An LSTM applies gates sequentially, so h(x₁, x₂) ≠ h(x₂, x₁) in general. Not invariant — which is why the paper feeds it a random permutation each time, turning the order-dependence into noise the model averages over (GRAPH, p.5). <span class="why">Why the paper cares: if the aggregator were order-dependent, the same node in the same graph could get different embeddings depending on how the adjacency list happened to be written down.</span></p>
+</div>
+
+<h2 id="sampling">Sampling, and the cost</h2>
+<p>Using the full neighbourhood is expensive: a node with 500 neighbours, two hops out, means 250,000 nodes per batch in the worst case, and the paper says the per-batch cost is then unpredictable and in the worst case O(|V|) (GRAPH, p.5). So GraphSAGE samples a <b>fixed-size</b> set of neighbours at each round, independently each time. With S<sub>i</sub> samples at depth i and K rounds, the per-batch cost is fixed at O(Q·Π<sub>i</sub>S<sub>i</sub>) where Q is the batch size (GRAPH, p.5). In the experiments K = 2, S₁ = 25, S₂ = 10 (GRAPH, p.6).</p>
+
+<div class="box math">
+  <span class="label">Derivation 12.2 — the unsupervised loss with negative sampling</span>
+  <p>The paper's loss for a node u (GRAPH, p.5, equation 1):</p>
+  <p class="eq">J<sub>G</sub>(z<sub>u</sub>) = − log σ(z<sub>u</sub><sup>T</sup>z<sub>v</sub>) − Q · E<sub>v<sub>n</sub>∼P<sub>n</sub>(v)</sub> log σ(−z<sub>u</sub><sup>T</sup>z<sub>v<sub>n</sub></sub>) <span class="num">(12.3)</span></p>
+  <p>where v is a node that co-occurs near u on a fixed-length random walk, σ is the logistic sigmoid, P<sub>n</sub> is a negative-sampling distribution and Q is the number of negative samples.</p>
+  <p><b>Step 1 — what σ does.</b> σ(x) = 1/(1+e<sup>−x</sup>) maps a real number to (0,1), so σ(z<sub>u</sub><sup>T</sup>z<sub>v</sub>) reads as “probability that v is a true neighbour of u”.</p>
+  <p><b>Step 2 — the first term.</b> Maximising log σ(z<sub>u</sub><sup>T</sup>z<sub>v</sub>) pushes the dot product up: real neighbours should have similar embeddings. <span class="why">Why a dot product: it is large when the vectors point the same way, which is the cheapest notion of similarity that is also differentiable.</span></p>
+  <p><b>Step 3 — the second term.</b> For a random node v<sub>n</sub>, σ(−z<sub>u</sub><sup>T</sup>z<sub>v<sub>n</sub></sub>) is “probability that v<sub>n</sub> is <i>not</i> a neighbour”, and maximising its log pushes the dot product down. Averaged over Q negatives, it stops the trivial solution where all embeddings are identical.</p>
+  <p><b>Step 4 — why the sum over Q is scaled by Q.</b> With Q negatives the second term is an average, so multiplying by Q keeps the two terms comparable as Q changes; without it, more negatives would silently dominate the loss.</p>
+  <p><b>Step 5 — worked numbers.</b> Suppose z<sub>u</sub><sup>T</sup>z<sub>v</sub> = 2.0 for a true neighbour. Then σ(2) = 0.881, and −log 0.881 = 0.127. For a negative with z<sub>u</sub><sup>T</sup>z<sub>v<sub>n</sub></sub> = 2.0 too, σ(−2) = 0.119 and −log 0.119 = 2.128; with Q = 5 negatives all like that, the loss is 0.127 + 5 × 2.128 = 10.77. The model is punished hard for scoring a random node as highly as a real neighbour — which is exactly the behaviour you want.</p>
+</div>
+
+<div class="widget" data-widget="msgpass">
+  <p class="wtitle">Interactive · one aggregation round by hand</p>
+</div>
+
+<h2 id="results">Results, and what Theorem 1 claims</h2>
+<p>The paper's Table 1 reports micro-averaged F1 on three tasks — citation data, Reddit posts, protein–protein interaction graphs — and GraphSAGE beats the baselines on all three. The headline numbers the paper itself states: the supervised variant improves F1 by an average of <b>51%</b> over using node features alone, and the new aggregators give <b>7.4%</b> on average over a GCN-style aggregator (GRAPH, p.2). Selected values from Table 1: citation, unsupervised GraphSAGE-pool 0.798 against raw features 0.575; Reddit, supervised GraphSAGE-LSTM 0.954 against features 0.585; PPI, supervised GraphSAGE-LSTM 0.612 against features 0.422 (GRAPH, p.7).</p>
+<p>Two cautions, both from the paper itself. The LSTM and pooling aggregators beat the mean one only marginally, and the significance test is underpowered with six experimental settings (GRAPH, p.8). And in a footnote the authors point to follow-up work that reaches better PPI numbers with tuned hyperparameters and extra training techniques (GRAPH, p.8).</p>
+<div class="box def">
+  <span class="label">Theorem 1, stated carefully</span>
+  <p>The theorem says: if every node has a distinct feature vector (with a minimum separation C), then for any ε &gt; 0 there is a parameter setting such that after K = 4 rounds, |z<sub>v</sub> − c<sub>v</sub>| &lt; ε for all v, where c<sub>v</sub> is node v's clustering coefficient (GRAPH, p.9; restated with x<sub>v</sub> ∈ ℝ<sup>d</sup> in the appendix, p.18).</p>
+  <p>In words: GraphSAGE is expressive enough to compute a structural property of a node's neighbourhood. What it does <b>not</b> say: that training will find those parameters (the paper says learnability is future work, and that the required dimension is in principle O(|V|), p.18), or that this happens on your data. Read it as an expressiveness result — “the architecture can represent this” — not as a guarantee.</p>
+</div>
+<p>The paper's own future-work list is short and specific: extend GraphSAGE to directed or multi-modal graphs, and explore <b>non-uniform</b> neighbourhood sampling, possibly learning the sampling function as part of the optimisation (GRAPH, p.5, p.9). Hold on to that second one — it is a research question you could actually attack.</p>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m12"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>GRAPH</b> — “Inductive Representation Learning on Large Graphs” (Hamilton, Ying, Leskovec), NeurIPS 2017. Pages used: p.1 (abstract: inductive framework, sampling and aggregating, three benchmarks; embeddings as dense vectors of neighbourhood information); p.2 (transductive methods need extra gradient descent for new nodes; GCNs previously transductive; 51% average improvement over features, 7.4% over a GCN-inspired aggregator, ~100× faster than the transductive baseline on unseen nodes); p.4 (Algorithm 1 in full: h⁰ = x, aggregate, concat, σ(W·), normalise, z = h<sup>K</sup>; the Weisfeiler–Lehman connection); p.5 (fixed-size uniform neighbour sampling; O(Q·ΠS<sub>i</sub>) per batch; loss equation 1 with negative sampling; symmetry requirement for aggregators; mean aggregator and the convolutional variant; LSTM aggregator and its lack of symmetry; non-uniform samplers as future work); p.6 (pooling aggregator equation 3; K = 2, S₁ = 25, S₂ = 10; baselines; ReLU); p.7 (Table 1 F1 scores; dataset statistics); p.8 (13.8%/29.1% unsupervised and 19.7%/37.2% supervised gains over DeepWalk+features; 100–500× slower inference for DeepWalk; Wilcoxon signed-rank test and its underpoweredness; the follow-up-work footnote); p.9 (Theorem 1 and its interpretation; conclusion: directed/multi-modal graphs and non-uniform sampling as future work); p.18 (Theorem 1 restated for x<sub>v</sub> ∈ ℝ<sup>d</sup>; identifiability versus learnability; O(|V|) dimension).</li>
+    <li>External: T. N. Kipf and M. Welling, “Semi-Supervised Classification with Graph Convolutional Networks”, ICLR 2017 — <a href="https://arxiv.org/abs/1609.02907">arxiv.org/abs/1609.02907</a> (the GCN propagation rule that GraphSAGE's mean aggregator approximates; transductive setting).</li>
+    <li>External: J. Gilmer, S. S. Schoenholz, P. F. Riley, O. Vinyals, G. E. Dahl, “Neural Message Passing for Quantum Chemistry”, ICML 2017 — <a href="https://arxiv.org/abs/1704.01212">arxiv.org/abs/1704.01212</a> (the general message-passing formulation m<sub>v</sub> = Σ M<sub>t</sub>(h<sub>v</sub>, h<sub>w</sub>, e<sub>vw</sub>), h<sub>v</sub> ← U<sub>t</sub>(h<sub>v</sub>, m<sub>v</sub>) that GraphSAGE is an instance of).</li>
+    <li>External: H. M. Kamali et al., “Advances in Logic Locking: Past, Present, and Prospects”, IACR ePrint 2022/260 — <a href="https://eprint.iacr.org/2022/260">eprint.iacr.org/2022/260</a> (graph neural networks applied to structural features of locked circuits).</li>
+  </ol>
+  <p class="small">The hand aggregation, the loss arithmetic and the invariance checks are mine, on the paper's equations and the graph drawn in Figure 12.1.</p>
+</div>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid meet">
+<title id="t">GraphSAGE neighbourhood aggregation</title>
+<desc id="d">A central node v with neighbours a and b, which have neighbours c and d respectively. Two aggregation rounds let v see two hops away, using a learned mean aggregator.</desc>
+<rect x="0" y="0" width="720" height="330" fill="#ffffff"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<style>line{marker-end:url(#ah)}</style>
+
+<text x="20" y="24" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">GraphSAGE: sample two hops, aggregate, repeat</text>
+<line x1="360" y1="150" x2="250" y2="90" stroke="#d3dbe3" stroke-width="2" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<line x1="360" y1="150" x2="470" y2="90" stroke="#d3dbe3" stroke-width="2" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<line x1="250" y1="90" x2="200" y2="210" stroke="#d3dbe3" stroke-width="2" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<line x1="470" y1="90" x2="520" y2="210" stroke="#d3dbe3" stroke-width="2" marker-end="url(#ah)" marker-start="url(#ah)"/>
+<circle cx="360" cy="150" r="26" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/>
+<text x="360" y="155" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">v</text>
+<circle cx="250" cy="90" r="20" fill="#ffffff" stroke="#5c6b7a" stroke-width="2"/>
+<text x="250" y="95" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">a</text>
+<circle cx="470" cy="90" r="20" fill="#ffffff" stroke="#5c6b7a" stroke-width="2"/>
+<text x="470" y="95" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">b</text>
+<circle cx="200" cy="210" r="20" fill="#ffffff" stroke="#5c6b7a" stroke-width="2"/>
+<text x="200" y="215" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">c</text>
+<circle cx="520" cy="210" r="20" fill="#ffffff" stroke="#5c6b7a" stroke-width="2"/>
+<text x="520" y="215" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">d</text>
+<text x="600" y="80" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">h⁰ = input features</text>
+<text x="600" y="100" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">h¹_v = σ(W·[h⁰_v , mean(h⁰_neighbours)])</text>
+<text x="600" y="120" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">h²_v sees two hops</text>
+<rect x="30" y="255" width="660" height="60" rx="8" fill="#e6f4ea" stroke="#1c6b3a"/>
+<text x="48" y="280" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#131a22">Why “inductive”: the aggregator is a learned function, not a per-node vector, so a brand-new node can be</text>
+<text x="48" y="300" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#131a22">embedded at inference time with no retraining — exactly what an evolving netlist or a new graph needs.</text>
+</svg>

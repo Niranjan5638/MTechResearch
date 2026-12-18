@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 335" width="720" height="335" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid meet">
+<title id="t">Scan chain and bubble pushing</title>
+<desc id="d">Three flip-flops in a chain from scan-in to scan-out. The third register also feeds a combinational block with an even number of inverters, so the stored value is corrupted while the output is unchanged.</desc>
+<rect x="0" y="0" width="720" height="335" fill="#ffffff"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<style>line{marker-end:url(#ah)}</style>
+
+<text x="20" y="24" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">A scan chain reads registers out; bubble pushing corrupts what it reads</text>
+<rect x="40" y="90" width="90" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="85.0" y="124.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">FF1</text>
+<rect x="170" y="90" width="90" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="215.0" y="124.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">FF2</text>
+<rect x="300" y="90" width="90" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="345.0" y="124.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">FF3</text>
+<line x1="130" y1="120" x2="170" y2="120" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="260" y1="120" x2="300" y2="120" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<text x="20" y="80" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">scan-in</text>
+<text x="410" y="120" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">scan-out</text>
+<line x1="390" y1="120" x2="420" y2="120" stroke="#9b2020" stroke-width="2" marker-end="url(#ah)"/>
+<text x="560" y="90" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">test mode: any</text>
+<text x="560" y="106" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">secret inside a</text>
+<text x="560" y="122" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">flip-flop is</text>
+<text x="560" y="138" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">shifted out</text>
+<rect x="40" y="210" width="350" height="70" rx="8" fill="#e6f4ea" stroke="#1c6b3a" stroke-width="1.6"/>
+<text x="215.0" y="241.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">sensitive register  +  even number of inverters</text>
+<text x="215.0" y="257.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">pushed through adders, muxes, multipliers</text>
+<line x1="215" y1="150" x2="215" y2="210" stroke="#1c6b3a" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="430" y="205" width="260" height="80" rx="8" fill="#f3eefb" stroke="#6b3fa0" stroke-width="1.6"/>
+<text x="560.0" y="233.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">stored value is corrupted</text>
+<text x="560.0" y="249.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">output unchanged</text>
+<text x="560.0" y="265.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">TVLA |t| ≤ 4.5</text>
+<line x1="390" y1="245" x2="430" y2="245" stroke="#6b3fa0" stroke-width="2" marker-end="url(#ah)"/>
+<text x="360" y="320" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">An even number of NOT gates is invisible to logic — but it changes the bits the scan chain shifts out.</text>
+</svg>

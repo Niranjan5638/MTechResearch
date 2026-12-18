@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M06 · The hardware-security threat landscape — IC Verify &amp; Secure</title>
+<meta name="description" content="Piracy, overproduction, reverse engineering, Trojans, counterfeits, side channels — and the countermeasure families that answer each one.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="../index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="../index.html">Home</a>
+    <a href="../index.html#modules" aria-current="page">Modules</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../sources.html">Sources</a>
+    <a href="../reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#assets">What is at stake, and who is attacking</a></li>
+      <li><a href="#threats">The threats, one at a time</a></li>
+      <li><a href="#countermeasures">The countermeasure families</a></li>
+      <li><a href="#hls-leverage">Why do all these papers work inside HLS?</a></li>
+      <li><a href="#math">The mathematics of “how hard is it to break?”</a></li>
+      <li><a href="#checklist">A five-question checklist for any defence paper</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#citations">Citations for this module</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">Module 06 · Security foundations</p>
+<h1>The hardware-security threat landscape</h1>
+<p class="lede">Before you can judge a defence you need the list of things it is defending against, and who is attacking. This module builds that list from the chapter your advisor gave you, adds the two attacks the other papers introduce, and ends with a checklist for reading any defence paper.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 50 minutes</li>
+  <li><b>Prerequisites</b> Modules 01–02</li>
+  <li><b>Sources</b> CH1 p.1–15; CNN p.1–2; SRIL p.1</li>
+  <li><b>You will</b> match threats to countermeasures, and compute a brute-force cost</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>name the security properties at stake and the standard threats to them;</li>
+    <li>say at which stage of the design flow each attacker operates;</li>
+    <li>distinguish watermarking, fingerprinting, steganography, digital signature, biometric embedding, structural obfuscation and functional obfuscation (logic locking);</li>
+    <li>derive the expected cost of a brute-force key search, and say what that number does and does not prove;</li>
+    <li>apply a five-question checklist to any defence paper you read.</li>
+  </ol>
+</div>
+
+<h2 id="assets">What is at stake, and who is attacking</h2>
+<p>The chapter frames the whole problem in its first paragraph: an adversary “situated in different design phases” may exploit attack scenarios to compromise the <b>confidentiality, integrity, and reliability</b> of electronic systems built from reusable hardware designs (CH1, p.1). Those three words are the security properties. Keep them separate: a Trojan that leaks a key breaks confidentiality; one that changes a computation breaks integrity; one that makes a chip fail early breaks reliability.</p>
+<p>The reason there are many attackers is structural. A modern chip is designed by one company, its IP cores come from several vendors, it is integrated by another, fabricated by a foundry, and tested and packaged somewhere else. The chapter lists the resulting threat families together: IP piracy, tampering, removal attack, forgery, reverse engineering for covertly inserting hardware Trojans, and supply-chain vulnerabilities (CH1, p.1). That single sentence is the syllabus of the field.</p>
+
+<figure>
+  <img src="../assets/img/m06-threats.svg" alt="Six hardware threats on the left, each arrowed to a countermeasure on the right: watermarking, logic locking, obfuscation, Trojan detection, biometric signature, bubble pushing." width="720" height="345">
+  <figcaption><b>Figure 6.1 — the map this course follows.</b> An arrow means “aimed at”, not “defeats completely”. Modules 07–13 each take one row of this table apart.</figcaption>
+</figure>
+
+<h2 id="threats">The threats, one at a time</h2>
+<div class="table-wrap">
+<table>
+  <caption>Table 6.1 — threats, what the attacker gains, and where the chapter discusses them.</caption>
+  <thead><tr><th>Threat</th><th>What the attacker does</th><th>What they gain</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td><b>IP piracy</b></td><td>Copies a design (or a core) and sells or reuses it without a licence.</td><td>Revenue; the design effort of someone else.</td><td>CH1, p.1, p.4–5</td></tr>
+    <tr><td><b>Overproduction</b></td><td>The foundry, which holds the masks, manufactures more chips than ordered.</td><td>Extra chips sold on the grey market.</td><td>CH1, p.5–10; logic-locking survey (Kamali et al. 2022)</td></tr>
+    <tr><td><b>Reverse engineering</b></td><td>Recovers structure or behaviour from a netlist, layout or, as in Module 05, from RTL.</td><td>Understanding, cloning, or a place to hide a Trojan.</td><td>CH1, p.1, p.8, p.15</td></tr>
+    <tr><td><b>Tampering / removal attack</b></td><td>Modifies the design, or strips a protection (a watermark, a lock) out of it.</td><td>A design that works but is no longer attributable or locked.</td><td>CH1, p.1, p.15</td></tr>
+    <tr><td><b>Forgery</b></td><td>Claims ownership of someone else's IP, or sells a fake core as genuine.</td><td>Ownership, or a market for counterfeits.</td><td>CH1, p.1; CNN, p.1–2</td></tr>
+    <tr><td><b>Hardware Trojan</b></td><td>Inserts a rarely triggered circuit that leaks data, degrades performance or disables the chip.</td><td>Covert access that survives normal testing.</td><td>CH1, p.6–8; Trojan survey (Tehranipoor &amp; Koushanfar 2010)</td></tr>
+    <tr><td><b>Scan-based side channel</b></td><td>Uses the test chain to read out register contents, including keys.</td><td>Secret keys of a cryptographic core.</td><td>SRIL, p.1; Yang, Wu &amp; Karri 2004</td></tr>
+    <tr><td><b>Key recovery from locked RTL</b></td><td>Recovers the locking key with a solver or a search, given an activated chip as an oracle.</td><td>An unlocked design.</td><td>RTLQ, p.1, p.5; GAUR, p.1</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Two of these deserve a sentence now because they set up later modules. The <b>Trojan</b> is the threat the HLS-Trojan paper detects, and it is hard to detect for a structural reason: a Trojan only changes behaviour under its trigger condition, so functional testing that never hits the trigger sees a correct chip (HTD, p.2–4). The <b>side channel</b> is not a bug in the logic at all — the design computes the right answer and still leaks, because physical effects (power, timing, scan access) correlate with the secret (SRIL, p.1).</p>
+
+<h2 id="countermeasures">The countermeasure families</h2>
+<p>The chapter devotes its countermeasure section to these families, and the distinctions matter because they answer different threats.</p>
+<ul>
+  <li><b>Watermarking</b> embeds a signature in the design so ownership can be proved later. <b>Fingerprinting</b> embeds a <i>per-buyer</i> mark, so a leaked copy identifies who leaked it (CH1, p.10–14).</li>
+  <li><b>Steganography</b> hides information in the design; <b>digital signature</b> attaches a cryptographic proof. The chapter argues both are weaker than biometrics for proving ownership, because a biometric is tied to a person and is hard to replicate (CH1, p.14–15).</li>
+  <li><b>Biometric embedding</b> turns a physical trait — face, fingerprint, palmprint, retina, even DNA or protein sequence — into a bit-string signature, which is then encoded as design constraints (CH1, p.15). The CNN paper is a worked instance: 84 bits derived from facial features, embedded as register-sharing constraints (CNN, p.8–9).</li>
+  <li><b>Structural obfuscation</b> changes the structure without changing the function, so reverse engineering costs more (CH1, p.15).</li>
+  <li><b>Functional obfuscation</b>, also called <b>logic locking</b>, adds key-gates so the design only works with the right key; the chapter describes adding key-gates and misleading control flow, with the IP accessible only to whoever holds the key (CH1, p.15).</li>
+  <li><b>Detection-based defences</b> — for Trojans and for leaked secrets — do not hide anything; they look for evidence. The ML Trojan detector (Module 10) and the taint-plus-bubble-pushing defence (Module 09) are of this kind.</li>
+</ul>
+
+<div class="widget" data-widget="threats">
+  <p class="wtitle">Interactive · threat → countermeasure</p>
+</div>
+
+<h2 id="hls-leverage">Why do all these papers work inside HLS?</h2>
+<p>Because HLS is the stage where the design is still malleable and the structure is not yet frozen. The chapter's own framing is that the HLS framework — behaviour to RTL, through scheduling, allocation and binding — can be <i>exploited</i> to insert security measures as part of synthesis rather than as an afterthought (CH1, p.15–16). Each paper in your list is a concrete instance:</p>
+<ul>
+  <li>embed a biometric signature as extra constraints on the <b>register allocation</b> table (CNN, p.8–9);</li>
+  <li>lock constants, branches and datapath multiplexers during <b>scheduling and binding</b> (RTLQ, p.2);</li>
+  <li>use the <b>taint information</b> from the behavioural level to find which registers will hold secrets, then corrupt those registers at RTL (SRIL, p.2);</li>
+  <li>inject Trojans at the scheduling, allocation or mux-interconnect stage — which is what the detector is trained to notice (HTD, p.1–2).</li>
+</ul>
+<p>That is also why the attacks in Modules 07 and 08 are RTL-level attacks: if the defence lives at RTL, the attacker must be modelled at RTL too, and the gate-level SAT attacks do not directly apply (RTLQ, p.1).</p>
+
+<h2 id="math">The mathematics of “how hard is it to break?”</h2>
+<p>Every claim of the form “this design is secure” is really a claim about an attacker's cost. The simplest such claim is a brute-force key search, and it is worth deriving exactly, because the same arithmetic underlies the tamper-tolerance metric in Module 11.</p>
+<div class="box math">
+  <span class="label">Derivation 6.1 — expected number of trials to guess a b-bit secret</span>
+  <p><b>Symbols.</b> The secret is a uniformly random b-bit string, so there are N = 2<sup>b</sup> possibilities. The attacker tries distinct candidates one at a time; exactly one is correct.</p>
+  <p><b>Step 1 — probability the secret is at position i in the attacker's order.</b> Since the secret is uniform and the order is fixed in advance, P(position = i) = 1/N for each i = 1…N. <span class="why">Why: uniform randomness means every position is equally likely; the attacker's ordering cannot correlate with the secret.</span></p>
+  <p><b>Step 2 — expected position.</b> E[trials] = Σ<sub>i=1..N</sub> i · (1/N) = (1/N) · N(N+1)/2 = (N+1)/2.</p>
+  <p><b>Step 3 — for large b, that is ≈ 2<sup>b−1</sup>.</b> Worked numbers: b = 32 gives (2³²+1)/2 ≈ 2.15 × 10⁹ trials; b = 64 gives ≈ 9.2 × 10¹⁸; b = 84 (the CNN signature length) gives ≈ 9.7 × 10²⁴.</p>
+  <p><b>Step 4 — what this number does not prove.</b> It assumes the only attack is enumeration. If the attacker can read the signature from the design, or learn it from a related design, or solve the constraint system more cleverly, the cost collapses. That is why every defence paper must state its <i>threat model</i>: what the attacker is assumed to know and be able to do. <span class="why">Why this matters for reading papers: a security claim without a threat model is not a claim you can check.</span></p>
+</div>
+
+<h2 id="checklist">A five-question checklist for any defence paper</h2>
+<ol class="checklist">
+  <li><b>What exactly is the asset?</b> A key, a netlist, an ownership claim, a functional output?</li>
+  <li><b>What can the attacker do?</b> Read the RTL? Query an activated chip? Access the scan chain? Choose the test vectors?</li>
+  <li><b>What is the metric, and is it the right one?</b> A probability, a time, an area overhead, a detection rate? Module 11 shows one case where the printed metric does not match the standard definition of the same symbol.</li>
+  <li><b>What did the defence cost?</b> Area, latency, power — and does the paper report it for the same design it reports the security for?</li>
+  <li><b>What is the strongest known attack on this family?</b> Every defence in your list has been attacked; the survey literature (e.g. Kamali et al. 2022 for logic locking) is where you check.</li>
+</ol>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m06"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>CH1</b> — Chapter 1, “Introduction to High-Level Synthesis based Hardware Security and Trust: Goals and Challenges” (Sengupta, Chaurasia). Pages used: p.1 (confidentiality, integrity, reliability; adversary in different design phases; the threat list); p.2 (motivation); p.4–9 (attack scenarios: piracy, reverse engineering, Trojans, supply chain); p.10–14 (countermeasures: watermarking, fingerprinting, steganography, digital signature, biometric); p.15 (structural and functional obfuscation, logic locking; biometric families); p.15–16 (exploiting the HLS framework for countermeasures). Page numbers refer to the 25-page PDF rendering of the .docx.</li>
+    <li><b>CNN</b>, p.1–2 (IP counterfeiting and piracy; what a counterfeit core can do: leak data, dissipate heat, degrade performance, fail early); p.8–9 (facial biometric turned into an 84-bit signature and embedded as register-allocation constraints).</li>
+    <li><b>SRIL</b>, p.1 (scan chain as a side channel; the defence: taint analysis plus RTL bubble pushing).</li>
+    <li><b>HTD</b>, p.1–2 (HLS frameworks can inject Trojans during scheduling, allocation and mux-interconnect design; Trojans are inactive until triggered, so functional testing misses them).</li>
+    <li><b>RTLQ</b>, p.1 (RTL locking; gate-level attacks do not scale; SMT attack on TAO); p.2 (TAO's constant, branch and datapath locking); p.5 (results).</li>
+    <li><b>GAUR</b>, p.1 (genetic-algorithm attack on TAO-locked RTL).</li>
+    <li>External: M. Tehranipoor and F. Koushanfar, “A Survey of Hardware Trojan Taxonomy and Detection”, <i>IEEE Design &amp; Test of Computers</i> 27(1), 2010 — <a href="https://doi.org/10.1109/MDT.2010.7">doi.org/10.1109/MDT.2010.7</a> (Trojan taxonomy: physical, activation and action characteristics; detection by side-channel analysis and by activation).</li>
+    <li>External: H. M. Kamali, K. Z. Azar, F. Farahmandi, M. Tehranipoor, “Advances in Logic Locking: Past, Present, and Prospects”, IACR ePrint 2022/260 — <a href="https://eprint.iacr.org/2022/260">eprint.iacr.org/2022/260</a> (logic locking protects against reverse engineering, piracy, overproduction and unauthorised activation; survey of attacks).</li>
+    <li>External: B. Yang, K. Wu, R. Karri, “Scan Based Side Channel Attack on Dedicated Hardware Implementations of Data Encryption Standard”, ITC 2004 — <a href="https://doi.org/10.1109/TEST.2004.1386969">doi.org/10.1109/TEST.2004.1386969</a>; preprint at <a href="https://eprint.iacr.org/2004/083.pdf">eprint.iacr.org/2004/083.pdf</a> (three known plaintexts suffice to recover the DES key once the scan chain is mapped).</li>
+  </ol>
+</div>
+<nav class="pager" aria-label="Module navigation">
+<a class="prev" href="m05-reverse-engineering.html"><span>Previous</span>← M05 Reverse engineering RTL back to C</a><a class="next" href="m07-rtl-locking-smt.html"><span>Next</span>M07 RTL locking and the SMT/DIP attack →</a>
+</nav>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="../sources.html">All sources</a>.</p></p>
+</footer>
+<script src="../assets/js/stepper.js"></script>
+<script src="../assets/js/widgets.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/quiz/m06.js"></script>
+<script>window.addEventListener("DOMContentLoaded",function(){if(window.SiteQuiz)window.SiteQuiz.init();});</script>
+</body>
+</html>

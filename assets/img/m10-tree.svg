@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid meet">
+<title id="t">A decision tree over RTL features</title>
+<desc id="d">A root box holding 21 features leads to a question about a comparator, then to questions about multiplexer chains and up-counters, ending in four leaves labelled Trojan or no Trojan.</desc>
+<rect x="0" y="0" width="720" height="360" fill="#ffffff"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<style>line{marker-end:url(#ah)}</style>
+
+<text x="20" y="24" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">The detector as a tree: 21 RTL features → one label</text>
+<rect x="250" y="60" width="200" height="50" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="350.0" y="89.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">21 features from RTL</text>
+<line x1="350" y1="110" x2="350" y2="140" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="270" y="140" width="160" height="46" rx="8" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="350.0" y="167.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">comparator exists?</text>
+<line x1="300" y1="186" x2="200" y2="220" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="400" y1="186" x2="500" y2="220" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<text x="200" y="210" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">yes</text>
+<text x="500" y="210" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">no</text>
+<rect x="90" y="220" width="220" height="50" rx="8" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="200.0" y="241.2" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#131a22">mux output feeds</text>
+<text x="200.0" y="256.2" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#131a22">another mux?</text>
+<rect x="400" y="220" width="200" height="50" rx="8" fill="#ffffff" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="500.0" y="248.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#131a22">up-counter present?</text>
+<line x1="150" y1="270" x2="120" y2="300" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="250" y1="270" x2="280" y2="300" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="450" y1="270" x2="420" y2="300" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="550" y1="270" x2="580" y2="300" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="60" y="300" width="120" height="44" rx="8" fill="#fbe9e9" stroke="#9b2020" stroke-width="1.6"/>
+<text x="120.0" y="326.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">Trojan</text>
+<rect x="220" y="300" width="120" height="44" rx="8" fill="#e6f4ea" stroke="#1c6b3a" stroke-width="1.6"/>
+<text x="280.0" y="326.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">no Trojan</text>
+<rect x="360" y="300" width="120" height="44" rx="8" fill="#fbe9e9" stroke="#9b2020" stroke-width="1.6"/>
+<text x="420.0" y="326.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">Trojan</text>
+<rect x="520" y="300" width="120" height="44" rx="8" fill="#e6f4ea" stroke="#1c6b3a" stroke-width="1.6"/>
+<text x="580.0" y="326.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">no Trojan</text>
+<text x="620" y="70" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">each internal node</text>
+<text x="620" y="86" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">asks one yes/no</text>
+<text x="620" y="102" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">question about a</text>
+<text x="620" y="118" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5c6b7a">feature</text>
+</svg>

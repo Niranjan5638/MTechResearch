@@ -1,0 +1,63 @@
+<title>Reading order</title>
+<p class="kicker">Reference</p>
+<h1>Reading order for the ten source files</h1>
+<p class="lede">This is not the order to study the topics — that is the <a href="index.html#modules">curriculum</a>. This is the order in which to read the ten original documents, with one paragraph per file on what to look for, so that each one lands on ground you have already prepared.</p>
+
+<div class="box warn">
+  <span class="label">Read this first</span>
+  <p>These are not summaries and this page does not replace the papers. The purpose of the course is to make the papers readable, not unnecessary. Budget roughly two hours per short paper and four per long one for a first read with the nine questions from <a href="modules/m14-open-problems.html#reading">Module 14</a> beside you.</p>
+</div>
+
+<h2 id="order">The order, and why</h2>
+
+<h3>1. <code>ch1_2024.docx</code> — the chapter</h3>
+<p><b>Read first, after Modules 01–02.</b> It is the only source written as an introduction, so it gives you the field's own map: what threats exist, what countermeasure families exist, and why high-level synthesis is the place to insert them. Read it for vocabulary and for the threat table, not for depth. Look for: the list of threats on p.1; the countermeasure section (p.10–15) where watermarking, fingerprinting, steganography, digital signature, biometrics, structural obfuscation and logic locking are each defined; and the HLS flow description on p.16, which is the cleanest short statement of scheduling/allocation/binding in your whole syllabus. Ignore the reference list; it is a citation dump.</p>
+
+<h3>2. <code>Register_Sharing_Verification_During_Data-Path_Synthesis.pdf</code> — register sharing verification</h3>
+<p><b>Read after Modules 02 and 03.</b> This is the best paper in the set for learning what a formal verification argument looks like at this level. Look for: the FSMD definition on p.2 (memorise the tuple's meaning, not its symbols); the two definitions and the theorem on p.4, which are the entire intellectual content; the cut-point rules on p.5; and Table 2 on p.6, where the path counts are small and the computation counts are not. Then read the assumption on p.3 and p.5 that the FSMD structure does not change — that sentence is the paper's boundary and your first research question.</p>
+
+<h3>3. <code>main.pdf</code> — is RTL locking secure?</h3>
+<p><b>Read after Module 03 and Module 06, before the GA paper.</b> Look for: the attack model on p.2 (what the red team is given); Algorithm 1 on p.4, which you should be able to re-derive from the DIP definition; the worked example with k₁ = 5, k₂ = 3 on p.4, which is small enough to follow line by line; and Table I on p.5, where you should check the key sizes against the conclusion's claim. This paper is also your model for how to report an attack honestly: it states its timeouts and then argues about what they mean (p.6).</p>
+
+<h3>4. <code>3526241.3530362.pdf</code> — GAUR, the genetic-algorithm attack</h3>
+<p><b>Read immediately after the SMT attack.</b> The value here is the comparison: same benchmarks, same blue-team locked RTL, a completely different attack. Look for: the fitness definition on p.3 (inverse of averaged RMSE); the three mutation dimensions and the 2% rate; the elitism argument and the restart rule for stuck populations; and Table 1, which is where the “faster than SMT” claim lives or dies. Note which cases fail and what they have in common — constant-heavy keys with many bits.</p>
+
+<h3>5. <code>SRIL_..._Information_Leakage_at_Register_Transfer_Level.pdf</code> — scan-chain leakage and bubble pushing</h3>
+<p><b>Read after Module 06.</b> Look for: the taint-analysis-to-register flow on p.2, which is the paper's real idea; Algorithm 1, which is short; the component transformations on p.2–3, especially the adder identity, which you should verify on 4-bit numbers; the overhead numbers on p.5; and the TVLA section on p.6, where the statistical statement is wrong in a way you now know how to spot. This is the paper where a beginner can most easily contribute, because the defence is a structural transformation with a statistical evaluation.</p>
+
+<h3>6. <code>HLS_Trojan_Detection_Using_Machine_Learning_Technique.pdf</code> — ML Trojan detection</h3>
+<p><b>Read after Module 10's first half.</b> Look for: Table I on p.2, the six Trojan classes and their insertion stages, which is the taxonomy you would extend; the feature-extraction pseudocode on p.3 and the list of features, because <i>feature design is the actual research contribution</i>; the 21-feature database description; and Table IV on p.4, where you should apply the accuracy-versus-precision distinction and ask what the false-positive claim rests on.</p>
+
+<h3>7. <code>Reverse_Engineering_Register_to_Variable_Mapping_in_High-level_Synthesis.pdf</code></h3>
+<p><b>Read after Module 04.</b> This is the mirror image of the verification paper: same object (the variable-to-register map), opposite direction. Look for: the RTL-C extraction on p.2 and why a high-level behaviour must be reconstructed before anything else; the three post-processing cases on p.5 (transitivity, copy propagation, Mealy versus Moore), which are the kind of detail that separates a working tool from a paper; and Table I on p.6, where the runtime for Matrixop (931.7 s) tells you where the cost lives.</p>
+
+<h3>8. <code>CNN.pdf.pdf</code> — secured convolutional layer IP</h3>
+<p><b>Read after Module 11's CNN half.</b> Two papers in one: pages 3–4 are a competent CNN primer with all the equations, and pages 8–15 are a watermarking scheme. Look for: the signature construction on p.8 (84 bits from facial features) and the encoding rule on p.9, which is where a biometric becomes a constraint; Table V on p.14, where the resource counts contradict the “zero overhead” claim; and equations 20–21 on p.14, where the Pc formula departs from the standard definition. Do the arithmetic in Module 11 alongside it.</p>
+
+<h3>9. <code>Inductive_Representation_Learning_on_Large_Graphs.pdf</code> — GraphSAGE</h3>
+<p><b>Read after Module 12's framing, with the algorithm in front of you.</b> It is a machine-learning paper, not a hardware paper, so read it for the method: Algorithm 1 on p.4 (six lines that you should be able to implement); the aggregator comparison on p.5–6 and the symmetry requirement; the loss with negative sampling on p.5; and Theorem 1 on p.9 with its appendix restatement on p.18, which is an expressiveness result, not a guarantee. The reason it is in your syllabus is that a netlist is a graph; the survey literature already uses graph neural networks to attack locked circuits.</p>
+
+<h3>10. <code>LLM_paper.pdf</code> — the LLM survey</h3>
+<p><b>Read last.</b> It is a survey, so it will make sense only once you know what the tasks are. Look for: the six-aspect structure on p.1, which is the paper's skeleton; the two listings on p.6, which show how a security intent becomes something a tool can check; the pass@k definition and the framework tables on p.6–7; and — most valuable — the challenges and future-directions section on p.13, which is a list of open problems written by people who have read everything. Read it as a map of where the field is going, and check its claims against the benchmarks it cites.</p>
+
+<h2 id="pairs">Three pairs worth reading back to back</h2>
+<ul>
+  <li><b>RTLQ + GAUR</b> (items 3 and 4): one attack with a solver, one with a search, on the same locked designs. Reading them together teaches you what “the attack” even means, and why two methods can have complementary strengths.</li>
+  <li><b>RSV + REV</b> (items 2 and 7): proving a register mapping correct, and recovering it. Same object, opposite directions, and together they show why the variable-to-register map is the central artefact of this sub-field.</li>
+  <li><b>HTD + GRAPH</b> (items 6 and 9): hand-written RTL features versus learned graph representations. The first is where the field is; the second is where it is going. If you want a first-year project, that gap is the obvious one.</li>
+</ul>
+
+<h2 id="how-long">A realistic schedule</h2>
+<div class="table-wrap">
+<table>
+  <caption>Table R1 — a four-week first pass, assuming roughly two hours a day.</caption>
+  <thead><tr><th>Week</th><th>Modules</th><th>Papers</th><th>Output you should have</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>01–04</td><td>CH1, RSV</td><td>A one-page note explaining what an FSMD is and what the register-sharing theorem says.</td></tr>
+    <tr><td>2</td><td>05–06</td><td>REV, RTLQ</td><td>A one-page note on the DIP algorithm, with the worked example reproduced by hand.</td></tr>
+    <tr><td>3</td><td>07–09</td><td>GAUR, SRIL</td><td>A table comparing the SMT and GA attacks on the same benchmarks.</td></tr>
+    <tr><td>4</td><td>10–14</td><td>HTD, CNN, GRAPH, LLM</td><td>One paragraph per paper: what it claims, what it costs, what it does not do.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Adjust the pace to your own reading speed; the ordering matters more than the timing. If a module takes twice as long as its stated study time, that is normal on a first pass.</p>

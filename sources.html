@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sources — IC Verify &amp; Secure</title>
+<meta name="description" content="Sources">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="index.html">Home</a>
+    <a href="index.html#modules">Modules</a>
+    <a href="glossary.html">Glossary</a>
+    <a href="sources.html" aria-current="page">Sources</a>
+    <a href="reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#attached">The ten attached documents</a></li>
+      <li><a href="#external">External sources used for verification</a></li>
+      <li><a href="#contested">Claims marked contested, incorrect or unverified</a></li>
+      <li><a href="#unverified">Things this course could not verify</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">Reference</p>
+<h1>Sources</h1>
+<p class="lede">Every source used in this course, with the page ranges taken from each attached file and a URL for every external source. Where an external source contradicts an attached one, both are listed and the corrected statement is given.</p>
+
+<div class="box def">
+  <span class="label">How pages are numbered here</span>
+  <p>Page numbers for the PDFs are <b>PDF page numbers</b> (the first page of the file is page 1), which for several of these papers differ from the printed journal page. The one <code>.docx</code> source has no pages of its own, so its page numbers refer to the 25-page PDF rendering obtained by converting the file with LibreOffice; that conversion is reproducible and the section numbers are given as well, so any claim can be found either way.</p>
+</div>
+
+<h2 id="attached">The ten attached documents</h2>
+<div class="table-wrap">
+<table>
+  <caption>Table S1 — the syllabus, with the pages this course actually uses.</caption>
+  <thead><tr><th>Key</th><th>Document</th><th>Pages used</th><th>Modules</th></tr></thead>
+  <tbody>
+    <tr><td><b>RSV</b></td><td>“Register Sharing Verification During Data-path Synthesis” — C. Karfa, C. Mandal, D. Sarkar, C. Reade. ICCTA 2007. File: <code>Register_Sharing_Verification_During_Data-Path_Synthesis.pdf</code> (6 pp.).</td><td>p.1 (abstract, introduction), p.2 (FSMD definition, paths, computations, DIFFEQ), p.3 (structure unchanged in this phase), p.4 (Definitions 3–4, Theorem 1, f<sub>rb</sub> tuples), p.5 (cut-points, algorithm, §4.1–4.2), p.6 (Table 2, conclusion)</td><td>01, 02, 04</td></tr>
+    <tr><td><b>SRIL</b></td><td>“SRIL: Securing Registers from Information Leakage at Register Transfer Level” — P. Panigrahi, V. R. Rao, T. B. Singha, C. Karfa. File: <code>SRIL_Securing_Registers_from_Information_Leakage_at_Register_Transfer_Level.pdf</code> (7 pp.).</td><td>p.1 (abstract, scan chain, taint analysis, bubble pushing), p.2 (flow, Algorithm 1, RTL components), p.3 (transformation identities), p.4 (Tables I–II), p.5 (overheads, AES TVLA setup), p.6 (t-scores, threshold), p.7 (conclusion, future work)</td><td>01, 06, 09</td></tr>
+    <tr><td><b>HTD</b></td><td>“HLS Trojan Detection Using Machine Learning Technique” — A. Anshul, A. Sengupta. <i>IEEE Embedded Systems Letters</i> 18(3), 2026. File: <code>HLS_Trojan_Detection_Using_Machine_Learning_Technique.pdf</code> (5 pp.).</td><td>p.1 (abstract, decision-tree motivation, six Trojan classes), p.2 (Table I, why testing misses Trojans), p.3 (features, 21-feature database, pseudocode), p.4 (Tables II–IV, runtimes, accuracy, conclusion)</td><td>03, 06, 10</td></tr>
+    <tr><td><b>REV</b></td><td>“Reverse Engineering Register to Variable Mapping in High-level Synthesis” — M. Abderehman, R. Gupta, C. Karfa. File: <code>Reverse_Engineering_Register_to_Variable_Mapping_in_High-level_Synthesis.pdf</code> (6 pp.).</td><td>p.1 (framework overview), p.2 (RTL-C extraction), p.3 (Daikon, combining SD-C and RTL-C), p.4 (state-wise invariants), p.5 (transitivity, copy propagation, Mealy/Moore, manual combination, benchmarks), p.6 (Table I, KLEE, simulation check, conclusion)</td><td>02, 05</td></tr>
+    <tr><td><b>GAUR</b></td><td>“GAUR: Genetic Algorithm based Unlocking of Register Transfer Level Locking” — G. Gayari, C. Karfa, P. Guha. ACM 2022. File: <code>3526241.3530362.pdf</code> (4 pp.).</td><td>p.1 (abstract, contributions, &gt;85% success), p.2 (TAO background, Algorithm 2), p.3 (fitness, mutation, elitism, restart, Table 1), p.4 (12 of 14 cases, success rate)</td><td>03, 06, 07, 08</td></tr>
+    <tr><td><b>RTLQ</b></td><td>“Is Register Transfer Level Locking Secure?” — red team: C. Karfa, R. Chouksey; blue team: C. Pilato, S. Garg, R. Karri. File: <code>main.pdf</code> (6 pp.).</td><td>p.1 (abstract, attack advantages, TAO), p.2 (TAO's three locks, attack model), p.4 (Algorithm 1, DIP formula, termination, worked example, KLEE/SSA/Z3), p.5 (Table I, cell counts, key sizes, timeouts), p.6 (timeout experiment, limitations, conclusion)</td><td>03, 06, 07</td></tr>
+    <tr><td><b>CH1</b></td><td>Chapter 1, “Introduction to High-Level Synthesis based Hardware Security and Trust: Goals and Challenges” — A. Sengupta, R. Chaurasia. File: <code>ch1_2024.docx</code> (25 pp. as rendered).</td><td>p.1–2 (motivation; threats), p.4–9 (attack scenarios), p.10–15 (countermeasures; obfuscation; logic locking), p.15–16 (exploiting HLS; generic flow), p.16–19 (design space exploration), p.20 (conclusion)</td><td>01, 02, 06, 14</td></tr>
+    <tr><td><b>LLM</b></td><td>“Harnessing the Power of LLMs for Enhancing Hardware Security” — S. Paria, S. Bhunia. <i>SN Computer Science</i> 7:218, 2026. File: <code>LLM_paper.pdf</code> (16 pp.).</td><td>p.1 (abstract: six aspects), p.4–5 (CWEs), p.6 (security property and policy listings, pass@k, the “excel” claim), p.6–7 (framework tables), p.13 (challenges, future directions), p.14 (conclusion)</td><td>13, 14</td></tr>
+    <tr><td><b>CNN</b></td><td>“Secured Convolutional Layer IP Core in Convolutional Neural Network Using Facial Biometric” — A. Sengupta, R. Chaurasia. <i>IEEE Transactions on Consumer Electronics</i> 68(3), 2022. File: <code>CNN.pdf.pdf</code> (16 pp.).</td><td>p.1 (abstract: Pc, TT, zero overhead), p.2 (counterfeit consequences), p.3 (layers, kernel, receptive field, padding), p.4 (leaky ReLU, FC layer, loss, SGD, momentum), p.8 (signature steps, 84 bits, six datapaths), p.9 (encoding rule, register allocation), p.10 (no extra register; challenges), p.11 (demonstration, pooling), p.14 (Table V, Table VI, Pc and TT equations), p.15 (TT definition)</td><td>02, 06, 11</td></tr>
+    <tr><td><b>GRAPH</b></td><td>“Inductive Representation Learning on Large Graphs” — W. L. Hamilton, R. Ying, J. Leskovec. NeurIPS 2017. File: <code>Inductive_Representation_Learning_on_Large_Graphs.pdf</code> (19 pp.).</td><td>p.1 (abstract, inductive framing), p.2 (transductive limitations, 51% and 7.4% gains), p.4 (Algorithm 1, WL connection), p.5 (sampling, loss, symmetry, aggregators), p.6 (pooling aggregator, settings), p.7 (Table 1), p.8 (gains, Wilcoxon test, follow-up footnote), p.9 (Theorem 1, conclusion, future work), p.18 (theorem restated, learnability)</td><td>12, 14</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="external">External sources used for verification</h2>
+<p>Each was used to check a specific claim made by an attached document, or to supply a definition the course derives. Every one has a URL.</p>
+<div class="table-wrap">
+<table>
+  <caption>Table S2 — external sources, with what each was used to verify.</caption>
+  <thead><tr><th>Source</th><th>Used to verify</th><th>URL</th></tr></thead>
+  <tbody>
+    <tr><td>D. D. Gajski, L. Ramachandran, “Introduction to high-level synthesis”, <i>IEEE Design &amp; Test of Computers</i> 11(4), 1994, pp. 44–54</td><td>Definitions of allocation, scheduling and binding; that variables not alive simultaneously can share a register; compatibility-graph partitioning; resource- versus time-constrained scheduling</td><td><a href="https://ieeexplore.ieee.org/document/329454/">ieeexplore.ieee.org/document/329454</a></td></tr>
+    <tr><td>G. S. Tseitin, “On the complexity of derivation in propositional calculus” (1968; transl. 1970)</td><td>The linear-size equisatisfiable CNF encoding by giving each subformula its own variable</td><td><a href="https://doi.org/10.1007/978-1-4899-5327-8_25">doi.org/10.1007/978-1-4899-5327-8_25</a></td></tr>
+    <tr><td>M. Davis, G. Logemann, D. Loveland, “A machine program for theorem-proving”, <i>CACM</i> 5(7), 1962, pp. 394–397</td><td>The DPLL procedure: unit propagation and branching</td><td><a href="https://doi.org/10.1145/368273.368557">doi.org/10.1145/368273.368557</a></td></tr>
+    <tr><td>R. E. Bryant, “Graph-Based Algorithms for Boolean Function Manipulation”, <i>IEEE Trans. Computers</i> C-35(8), 1986, pp. 677–691</td><td>Reduced ordered BDDs are canonical; worst-case size is exponential in the number of arguments</td><td><a href="https://doi.org/10.1109/TC.1986.1676819">doi.org/10.1109/TC.1986.1676819</a></td></tr>
+    <tr><td>L. de Moura, N. Bjørner, “Z3: An Efficient SMT Solver”, TACAS 2008</td><td>What an SMT solver adds: theories of arithmetic, bit-vectors, arrays, uninterpreted functions</td><td><a href="https://doi.org/10.1007/978-3-540-78800-3_24">doi.org/10.1007/978-3-540-78800-3_24</a></td></tr>
+    <tr><td>P. Subramanyan, S. Ray, S. Malik, “Evaluating the Security of Logic Encryption Algorithms”, HOST 2015</td><td>The original SAT/DIP attack; equivalence classes of keys; 418 of 441 circuits decrypted within 10 hours</td><td><a href="https://doi.org/10.1109/HST.2015.7140252">doi.org/10.1109/HST.2015.7140252</a> · preprint <a href="https://cse.iitk.ac.in/users/spramod/papers/host15.pdf">cse.iitk.ac.in/users/spramod/papers/host15.pdf</a></td></tr>
+    <tr><td>H. M. Kamali, K. Z. Azar, F. Farahmandi, M. Tehranipoor, “Advances in Logic Locking: Past, Present, and Prospects”, IACR ePrint 2022/260</td><td>What logic locking protects against; that high-level locking leaks information and is vulnerable to SMT attacks; GNN-based attacks on locked circuits</td><td><a href="https://eprint.iacr.org/2022/260">eprint.iacr.org/2022/260</a></td></tr>
+    <tr><td>M. Tehranipoor, F. Koushanfar, “A Survey of Hardware Trojan Taxonomy and Detection”, <i>IEEE Design &amp; Test</i> 27(1), 2010</td><td>Trojan taxonomy (physical, activation, action); Trojans are inactive until triggered; tests for manufacturing faults cannot guarantee detection</td><td><a href="https://doi.org/10.1109/MDT.2010.7">doi.org/10.1109/MDT.2010.7</a></td></tr>
+    <tr><td>B. Yang, K. Wu, R. Karri, “Scan Based Side Channel Attack on Dedicated Hardware Implementations of Data Encryption Standard”, ITC 2004</td><td>That a scan chain can recover a DES key, and how few plaintexts it takes</td><td><a href="https://doi.org/10.1109/TEST.2004.1386969">doi.org/10.1109/TEST.2004.1386969</a> · preprint <a href="https://eprint.iacr.org/2004/083.pdf">eprint.iacr.org/2004/083.pdf</a></td></tr>
+    <tr><td>Rambus (Cryptography Research), “Test Vector Leakage Assessment (TVLA): Derived Test Requirements with AES”</td><td>Welch's t-test formulation; the ±4.5 threshold and its confidence level; the requirement to repeat on independent data sets</td><td><a href="https://www.rambus.com/wp-content/uploads/2015/08/TVLA-DTR-with-AES.pdf">rambus.com/…/TVLA-DTR-with-AES.pdf</a></td></tr>
+    <tr><td>ISO/IEC 17825 (preview), and an analysis of it at IACR ePrint 2022/229</td><td>The standardised general statistical test procedure; threshold and sample size; family-wise error rate concerns</td><td><a href="https://webstore.ansi.org/preview-pages/ISO/preview_ISO+IEC+17825-2024.pdf">webstore.ansi.org (ISO/IEC 17825 preview)</a> · <a href="https://eprint.iacr.org/2022/229.pdf">eprint.iacr.org/2022/229.pdf</a></td></tr>
+    <tr><td>M. D. Ernst et al., “The Daikon system for dynamic detection of likely invariants”, <i>Science of Computer Programming</i> 69(1–3), 2007, pp. 35–45</td><td>Dynamic invariant detection; about 75 candidate properties; the null-hypothesis test; accuracy depends on the test cases</td><td><a href="https://doi.org/10.1016/j.scico.2007.01.015">doi.org/10.1016/j.scico.2007.01.015</a> · preprint <a href="https://homes.cs.washington.edu/~mernst/pubs/daikon-tool-scp2007.pdf">homes.cs.washington.edu/~mernst/pubs/daikon-tool-scp2007.pdf</a></td></tr>
+    <tr><td>A. B. Kahng, J. Lach, W. H. Mangione-Smith, S. Mantik, I. L. Markov, M. Potkonjak, P. Tucker, H. Wang, G. Wolfe, “Constraint-based watermarking techniques for design IP protection”, <i>IEEE TCAD</i> 20(10), 2001</td><td>The standard definition of probability of coincidence Pc and its binomial form — used to identify the contested Pc formula in the CNN paper</td><td><a href="https://doi.org/10.1109/43.952740">doi.org/10.1109/43.952740</a> · preprint <a href="http://web.cs.ucla.edu/~miodrag/papers/Kahng_TCAD_01.pdf">web.cs.ucla.edu/~miodrag/papers/Kahng_TCAD_01.pdf</a></td></tr>
+    <tr><td>A. L. Maas, A. Y. Hannun, A. Y. Ng, “Rectifier Nonlinearities Improve Neural Network Acoustic Models”, 2013</td><td>The leaky ReLU definition (slope 0.01) and the finding that leaky and standard ReLU perform similarly — used to qualify the CNN paper's claim</td><td><a href="https://ai.stanford.edu/~amaas/papers/relu_hybrid_icml2013_final.pdf">ai.stanford.edu/~amaas/papers/relu_hybrid_icml2013_final.pdf</a></td></tr>
+    <tr><td>scikit-learn documentation, “Decision Trees” and “Cross-validation”</td><td>Gini impurity and entropy as split criteria; weighting children by node size; why evaluation should not rest on one split</td><td><a href="https://scikit-learn.org/stable/modules/tree.html">scikit-learn.org/stable/modules/tree.html</a> · <a href="https://scikit-learn.org/stable/modules/cross_validation.html">…/cross_validation.html</a></td></tr>
+    <tr><td>T. N. Kipf, M. Welling, “Semi-Supervised Classification with Graph Convolutional Networks”, ICLR 2017</td><td>The GCN propagation rule that GraphSAGE's mean aggregator approximates; the transductive setting</td><td><a href="https://arxiv.org/abs/1609.02907">arxiv.org/abs/1609.02907</a></td></tr>
+    <tr><td>J. Gilmer, S. S. Schoenholz, P. F. Riley, O. Vinyals, G. E. Dahl, “Neural Message Passing for Quantum Chemistry”, ICML 2017</td><td>The general message-passing formulation of which GraphSAGE is an instance</td><td><a href="https://arxiv.org/abs/1704.01212">arxiv.org/abs/1704.01212</a></td></tr>
+    <tr><td>M. Liu, N. Pinckney, B. Khailany, H. Ren, “VerilogEval: Evaluating Large Language Models for Verilog Code Generation”, ICCAD 2023</td><td>pass@k applied to Verilog; 156 HDLBits problems; GPT-4 at 43.5% pass@1 and 58.9% pass@10 on the human-written set — used to qualify the survey's “excel” claim</td><td><a href="https://arxiv.org/abs/2309.07544">arxiv.org/abs/2309.07544</a></td></tr>
+    <tr><td>M. Chen et al., “Evaluating Large Language Models Trained on Code”, 2021</td><td>The unbiased pass@k estimator; why match-based metrics such as BLEU do not track functional correctness</td><td><a href="https://arxiv.org/abs/2107.03374">arxiv.org/abs/2107.03374</a></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="contested">Claims marked contested, incorrect or unverified</h2>
+<p>Nine items: five claims that are wrong, reversed or contradicted by an external source, and four that are overstated or unverified. For each, the source's wording is kept visible, the external evidence is given, and the corrected statement is stated. Nothing is quietly dropped.</p>
+<div class="table-wrap">
+<table>
+  <caption>Table S3 — every contested claim in the syllabus, with the module where it is handled.</caption>
+  <thead><tr><th>#</th><th>Source and page</th><th>The claim as printed</th><th>Status and correction</th><th>Module</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td><b>SRIL</b>, p.6</td>
+      <td>“A large t-score obtained in the TVLA indicates the sets to have been extracted from the same population.”</td>
+      <td><b>Incorrect — reversed.</b> A large |t| means the sets are distinguishable, i.e. evidence of leakage. Corrected: “a small |t| (below threshold) is consistent with the same population; a large |t| indicates a detectable difference.” Verified against the Rambus TVLA specification and ISO/IEC 17825.</td>
+      <td>09</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><b>SRIL</b>, p.6</td>
+      <td>|±4.5| indicates a non-leaky design “with 99.99% confidence”.</td>
+      <td><b>Imprecise.</b> The two-sided tail at 4.5 is about 6.8 × 10⁻⁶, i.e. 99.999%, which is how the TVLA documentation states it. The threshold is right; the confidence figure is one nine short.</td>
+      <td>09</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><b>RTLQ</b>, p.6 (against Table I on p.5)</td>
+      <td>The conclusion says the attack recovered “up to 3K sequential cells and 195 key bits”.</td>
+      <td><b>Internal inconsistency.</b> Table I's maximum is 155 key bits, and p.5's methodology also says “up to 155 bits”. Corrected: “keys of up to 155 bits on designs of up to about 3K sequential cells.”</td>
+      <td>07</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><b>CNN</b>, p.14 (equation 20)</td>
+      <td>Pc = (1 − 1/Ψ)<sup>Ω</sup>, described as the probability of coincident detection.</td>
+      <td><b>Contested — departs from the standard definition.</b> The printed expression is the probability that a random design fails <i>all</i> Ω constraints. The established definition of probability of coincidence is the probability that a non-watermarked design carries the mark by chance, a binomial that reduces to about p<sup>Ω</sup> (Kahng et al. 2001). At Ψ = 108, Ω = 84 the two differ by about 170 orders of magnitude. The paper's internal comparisons may still hold because all rows use the same formula; the absolute values are not comparable with other papers.</td>
+      <td>11</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><b>CNN</b>, p.1 and p.10 (against Table V on p.14)</td>
+      <td>“zero design overhead”; “no extra register is required”.</td>
+      <td><b>Overstated.</b> Registers and functional units are indeed unchanged, but the multiplexer and demultiplexer counts change (e.g. 8×1 MUXes 4 → 8 for kernel 1). Corrected: “no additional registers or functional units; interconnect counts change.”</td>
+      <td>11</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td><b>CNN</b>, p.4</td>
+      <td>“Therefore leaky ReLU performs better than ReLU.”</td>
+      <td><b>Not supported by the source it comes from.</b> Maas, Hannun and Ng (2013), who introduced leaky ReLU, report that leaky and standard ReLU networks perform similarly, with leaky units converging slightly faster. Corrected: “leaky ReLU removes the dying-ReLU failure mode by construction; whether it performs better is task-dependent.”</td>
+      <td>11</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td><b>GAUR</b>, p.1</td>
+      <td>“Our GA based attack is faster as compared to the SAT/SMT based attack.”</td>
+      <td><b>Over-generalised.</b> On 8 of the 9 test cases where both methods succeeded the GA was faster, but on Waka1 the SMT attack took 5.16 s against the GA's 34.48 s (p.3, Table 1). Corrected: “faster on most test cases; one case favours the solver.”</td>
+      <td>08</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td><b>HTD</b>, p.1</td>
+      <td>“high detection accuracy with zero false positives”.</td>
+      <td><b>Unverified from the paper's own tables.</b> Table IV reports averaged accuracy of 0.95–0.96; a per-class false-positive count is not reported. The claim is compatible with the numbers (all errors could be false negatives) but is not demonstrated by them.</td>
+      <td>10</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td><b>LLM</b>, p.6</td>
+      <td>Prompt-based LLMs “excel in generating RTL code”.</td>
+      <td><b>Needs qualifying.</b> VerilogEval reports the best general model at 43.5% pass@1 and 58.9% pass@10 on human-written problems. Corrected: “generate correct RTL for a large minority of small problems at the first attempt; iteration against a checker raises this substantially.”</td>
+      <td>13</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="unverified">Things this course could not verify</h2>
+<ul>
+  <li><b>The SRIL threat model.</b> Whether the attacker is assumed to possess the bubble-pushed netlist is not stated in the paper. If the attacker does, the transformation is invertible. Marked <b>unverified</b> in Module 09.</li>
+  <li><b>The HTD false-positive claim.</b> As above: not contradicted, not evidenced.</li>
+  <li><b>The GAUR convergence theory.</b> The paper reports empirical convergence; the harmonic-sum model in Module 08 is this site's own crude estimate, not the paper's.</li>
+</ul>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="sources.html">All sources</a>.</p></p>
+</footer>
+<script src="assets/js/stepper.js"></script>
+<script src="assets/js/widgets.js"></script>
+<script src="assets/js/quiz.js"></script>
+
+</body>
+</html>

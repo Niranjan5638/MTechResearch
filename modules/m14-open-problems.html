@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M14 · Open problems and how to read a paper here — IC Verify &amp; Secure</title>
+<meta name="description" content="Every limitation the ten sources state, turned into a question you could defend — plus the reading order and the questions to ask of any new paper.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="../index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="../index.html">Home</a>
+    <a href="../index.html#modules" aria-current="page">Modules</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../sources.html">Sources</a>
+    <a href="../reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#reading">How to read a paper in this field</a></li>
+      <li><a href="#problems">Open problems, taken only from what the authors state</a></li>
+      <li><a href="#sizing">Sizing an experiment before you run it</a></li>
+      <li><a href="#next">What to do in your first month</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#citations">Citations for this module</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">Module 14 · Research readiness</p>
+<h1>Open problems, and how to read a paper here</h1>
+<p class="lede">You have now been through all ten sources. This module does two things: it turns every limitation the authors themselves admit into a question you could defend, and it gives you the reading procedure to apply to the next paper your advisor hands you.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 45 minutes</li>
+  <li><b>Prerequisites</b> Modules 01–13</li>
+  <li><b>Sources</b> the stated limitations of all ten documents</li>
+  <li><b>You will</b> pick one question and design its experiment</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>apply a nine-question reading procedure to any paper in this field;</li>
+    <li>say which of the ten sources state limitations, and quote them with a page;</li>
+    <li>turn a stated limitation into a measurable research question without inventing anything;</li>
+    <li>size an experiment: how many test designs you need before an accuracy difference means anything;</li>
+    <li>name the four things a defensible claim needs.</li>
+  </ol>
+</div>
+
+<figure>
+  <img src="../assets/img/m14-research.svg" alt="A limitation stated in a paper leads to what would have to be true, then a measurable question, then an experiment, then a claim you can defend." width="720" height="320">
+  <figcaption><b>Figure 14.1 — the loop.</b> Every step is constrained by the previous one: the question must follow from the limitation, the experiment must measure the question, and the claim must be no stronger than the experiment.</figcaption>
+</figure>
+
+<h2 id="reading">How to read a paper in this field</h2>
+<p>Nine questions, in this order. If you can answer all nine for a paper, you can explain it to your advisor and you can judge it.</p>
+<ol>
+  <li><b>What is the artefact?</b> A verification method, a defence, an attack, a detector, a survey. Everything else follows from this.</li>
+  <li><b>What is the threat model or the correctness statement?</b> For a security paper: what can the attacker read, query and change? For a verification paper: what is proved about what, and under which assumptions?</li>
+  <li><b>What abstraction does it work at?</b> Behavioural, RTL, gate, or layout. This tells you what the result transfers to, and what it does not.</li>
+  <li><b>What is the metric, and is it the right one?</b> A time, a probability, an accuracy, an area overhead. Module 11 has a case where the printed metric does not match the standard definition of the same symbol.</li>
+  <li><b>What are the baselines?</b> A method with no baseline is a demonstration, not an evaluation. Compare like with like: same benchmarks, same constraints, same tool versions.</li>
+  <li><b>What is the evidence type?</b> Formal proof, exhaustive enumeration, statistical test, or simulation on a benchmark set. These are not equally strong, and the paper usually says which it is — Module 05 says its own check is simulation, not proof.</li>
+  <li><b>What did it cost?</b> Area, latency, power, runtime. A defence that triples the area is a different proposition from one that adds 4%.</li>
+  <li><b>What do the authors admit does not work?</b> The limitations paragraph is the most valuable part of the paper for you.</li>
+  <li><b>What would falsify the claim?</b> If you cannot state a result that would prove the paper wrong, you have not understood the claim.</li>
+</ol>
+
+<h2 id="problems">Open problems, taken only from what the authors state</h2>
+<p>Nothing in this table is invented by this site. Each row quotes the limitation as the authors state it and gives the page. Press the buttons in the interactive below to see each one turned into a question.</p>
+<div class="table-wrap">
+<table>
+  <caption>Table 14.1 — stated limitations, by source. Where a source states no limitation, that is recorded too.</caption>
+  <thead><tr><th>Source</th><th>Stated limitation or future work</th><th>Page</th></tr></thead>
+  <tbody>
+    <tr><td><b>RSV</b></td><td>The method assumes the datapath-synthesis phase does not change the FSMD structure, and that M₁ and M₂ have the same number of states.</td><td>p.3, p.5</td></tr>
+    <tr><td><b>SRIL</b></td><td>Next stage of work: check resilience against power analysis using another metric (MTD), beyond the TVLA experiment reported.</td><td>p.7</td></tr>
+    <tr><td><b>HTD</b></td><td>“We intend to handle potential bias in our technique in one of our future works.”</td><td>p.4</td></tr>
+    <tr><td><b>REV</b></td><td>The RTL-C and SD-C codes are combined manually; the rest of the flow is automated. Correctness is checked by simulation, which “does not provide formal correctness proof”.</td><td>p.5, p.6</td></tr>
+    <tr><td><b>GAUR</b></td><td>12 of 14 test cases unlocked; the two failures are constant-heavy keys. Mutation rate settled empirically at 2% per dimension.</td><td>p.3, p.4</td></tr>
+    <tr><td><b>RTLQ</b></td><td>Arrays in Block RAM are not yet extracted in the RTL→FSMD module; C functions are inlined before RTL generation. Future work: strengthen RTL locking against SMT attacks, since non-linear equations are harder.</td><td>p.6</td></tr>
+    <tr><td><b>CH1</b></td><td>No limitation stated — it is an introductory survey chapter. Its closing section summarises significance rather than open problems.</td><td>p.20</td></tr>
+    <tr><td><b>LLM</b></td><td>Persisting challenges: accuracy, contextual understanding, domain-specific nuance. Future work: hardware-centric LLMs, side channels beyond masking and redundancy, explainability, multi-agent systems, continuous learning.</td><td>p.13–14</td></tr>
+    <tr><td><b>CNN</b></td><td>Stated challenges: the signature depends on the vendor's chosen feature set; the encoding algorithm must be designed carefully; the scheduling algorithm choice affects design latency and cost.</td><td>p.10</td></tr>
+    <tr><td><b>GRAPH</b></td><td>Future work: extend to directed or multi-modal graphs; explore non-uniform neighbourhood sampling, possibly learning the sampler.</td><td>p.5, p.9</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="widget" data-widget="researchq">
+  <p class="wtitle">Interactive · limitation → research question</p>
+</div>
+
+<h2 id="sizing">Sizing an experiment before you run it</h2>
+<p>The single most common weakness in a first-year project is a difference that is too small to be distinguishable from noise. Here is the arithmetic that tells you, in advance, how many test cases you need.</p>
+<div class="box math">
+  <span class="label">Derivation 14.1 — how many test designs to distinguish two accuracies?</span>
+  <p><b>Symbols.</b> Two methods are compared on n test designs each. Let p be the accuracy both roughly achieve, and Δ the difference you want to be able to detect. Work at α = 0.05 (two-sided) and power 1 − β = 0.80.</p>
+  <p><b>Step 1 — the test statistic.</b> The difference of two proportions has standard error sqrt(2p(1−p)/n) when both methods have accuracy near p.</p>
+  <p><b>Step 2 — require the difference to be a fixed number of standard errors.</b> To have 80% power at 5% significance you need Δ to be about (z<sub>0.975</sub> + z<sub>0.80</sub>) = 1.96 + 0.84 = 2.8 standard errors away:</p>
+  <p class="eq">Δ = 2.8 · sqrt(2p(1−p)/n) &nbsp;⟹&nbsp; n = 2 · 2.8² · p(1−p) / Δ² ≈ 16 · p(1−p) / Δ² <span class="num">(14.1)</span></p>
+  <p><b>Step 3 — put the paper's numbers in.</b> Take p = 0.95, as in the Trojan detector's reported accuracy.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>difference to detect Δ</th><th class="num">n per method</th><th>comment</th></tr></thead>
+    <tbody>
+      <tr><td>0.10</td><td class="num">76</td><td>a big effect, cheap to show</td></tr>
+      <tr><td>0.05</td><td class="num">304</td><td>the usual size of a claim worth making</td></tr>
+      <tr><td>0.03</td><td class="num">844</td><td>needs a large benchmark suite</td></tr>
+      <tr><td>0.01</td><td class="num">7,600</td><td>“0.95 versus 0.96” — usually not worth chasing</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Step 4 — what this tells you about the literature.</b> A detector evaluated on a handful of benchmark designs cannot support a claim of a 1-point accuracy improvement. That is not a criticism of any particular paper; it is a constraint on what any such paper can claim, and it is why cross-family generalisation (Module 10's bias question) is a better use of a small benchmark set than squeezing out a percentage point. <span class="why">Why 16: it is 2 × 2.8² rounded. Memorise the shape n ∝ p(1−p)/Δ² and you can redo it for any α and power.</span></p>
+</div>
+
+<div class="box def">
+  <span class="label">What a defensible claim needs</span>
+  <p>Four things, in this order: a <b>question</b> that follows from a stated limitation; a <b>metric</b> that measures exactly that question; a <b>baseline</b> evaluated under identical conditions; and an <b>error bar</b> — a sample size, a confidence interval, or a proof. If any of the four is missing, a reviewer will find it before your advisor does.</p>
+</div>
+
+<h2 id="next">What to do in your first month</h2>
+<ol>
+  <li>Re-read the ten sources in the order given on the <a href="../reading-order.html">reading-order page</a>, with this module's nine questions beside you.</li>
+  <li>Pick one row of Table 14.1 and write a one-page experiment plan: question, metric, baseline, data, sample size (use Derivation 14.1), and what result would falsify your hypothesis.</li>
+  <li>Reproduce one number from one paper. The cheapest is the Pc/TT arithmetic in Module 11 or the pass@k arithmetic in Module 13; the most valuable is one row of a results table, which forces you to understand the setup.</li>
+  <li>Check every claim you plan to quote against the page. Two of the ten sources in this syllabus contain a number or a statement that does not survive that check — you have already seen both.</li>
+</ol>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m14"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>RSV</b>, p.3 (the phase does not change the FSMD structure), p.5 (M₁ and M₂ have equal numbers of states); <b>SRIL</b>, p.7 (future work: MTD); <b>HTD</b>, p.4 (potential bias, future work); <b>REV</b>, p.5 (RTL-C and SD-C combined manually), p.6 (simulation-based checking is not a formal proof); <b>GAUR</b>, p.3 (2% mutation settled empirically), p.4 (12 of 14 cases); <b>RTLQ</b>, p.6 (Block RAM arrays, inlined functions, future work on SMT-resistant locking); <b>CH1</b>, p.20 (conclusion; no limitations stated); <b>LLM</b>, p.13–14 (challenges, future directions, conclusion); <b>CNN</b>, p.10 (stated challenges); <b>GRAPH</b>, p.5 and p.9 (non-uniform samplers; directed and multi-modal graphs).</li>
+    <li>External: M. Liu et al., “VerilogEval”, ICCAD 2023 — <a href="https://arxiv.org/abs/2309.07544">arxiv.org/abs/2309.07544</a>, used in Module 13 and referenced here as an example of a public benchmark with a stated sample size.</li>
+    <li>External: scikit-learn documentation, “Cross-validation” — <a href="https://scikit-learn.org/stable/modules/cross_validation.html">scikit-learn.org/stable/modules/cross_validation.html</a> (why an evaluation should not rest on a single split, referenced from Module 10).</li>
+  </ol>
+  <p class="small">The sample-size formula is the standard two-proportion approximation; the numbers in the table are my arithmetic. The nine reading questions are this site's synthesis, not a quotation from any source.</p>
+</div>
+<nav class="pager" aria-label="Module navigation">
+<a class="prev" href="m13-llm-hardware.html"><span>Previous</span>← M13 Language models in hardware security and verification</a><a class="next" href="../glossary.html"><span>Next</span>Glossary →</a>
+</nav>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="../sources.html">All sources</a>.</p></p>
+</footer>
+<script src="../assets/js/stepper.js"></script>
+<script src="../assets/js/widgets.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/quiz/m14.js"></script>
+<script>window.addEventListener("DOMContentLoaded",function(){if(window.SiteQuiz)window.SiteQuiz.init();});</script>
+</body>
+</html>

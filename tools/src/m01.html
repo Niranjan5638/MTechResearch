@@ -1,0 +1,197 @@
+<p class="kicker">Module 01 · Foundations</p>
+<h1>Chips, gates and the RTL idea</h1>
+<p class="lede">Every paper in your reading list assumes you already know what a netlist, a flip-flop, a clock, an RTL description and a scan chain are. This module builds that vocabulary from nothing, so that later modules can use the words without stopping to define them.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 50 minutes</li>
+  <li><b>Prerequisites</b> school mathematics, Python</li>
+  <li><b>Sources</b> CH1 p.1–4, p.16; SRIL p.1; RSV p.2</li>
+  <li><b>You will</b> read a gate-level diagram aloud</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>say what an integrated circuit, a logic gate, a netlist and a register are, in one sentence each;</li>
+    <li>distinguish a combinational circuit from a sequential one, and explain why the clock matters;</li>
+    <li>read a small netlist and compute its output for given inputs, by hand;</li>
+    <li>explain what “RTL”, “synthesis”, “simulation” and “testbench” mean and where they sit in the design flow;</li>
+    <li>say what a scan chain is and why a test structure can become a security problem (preview of Module 09).</li>
+  </ol>
+</div>
+
+<h2 id="what-is-a-chip">What a chip actually is</h2>
+<p>An <b>integrated circuit</b> (IC, “chip”) is a piece of silicon on which millions of tiny switches called <b>transistors</b> have been built. A transistor, used digitally, behaves as a switch that is either <i>on</i> (conducting) or <i>off</i> (not conducting). We never reason about individual transistors in this course. Instead we use two abstractions, and it is worth knowing exactly what each one buys you.</p>
+<ul>
+  <li>A <b>bit</b> is one binary digit: 0 or 1. Physically it is a voltage range, not an exact number. Everything digital is built from bits.</li>
+  <li>A <b>logic gate</b> is a small circuit that computes a Boolean function of its inputs: AND, OR, NOT, NAND, XOR and so on. Gates are the vocabulary of hardware, the way arithmetic operators are the vocabulary of Python.</li>
+</ul>
+<p>The chapter your advisor gave you makes the same point in its opening section: hardware security and trust matter because electronic systems are built from <i>reusable</i> hardware designs produced by several different parties, so an adversary can sit at more than one point in the chain (CH1, p.1–2). You cannot follow any of that until you can read a gate.</p>
+
+<h2 id="bits-and-boolean">Bits, Boolean algebra and truth tables</h2>
+<p>Boolean algebra is ordinary algebra with only two values, 0 and 1, and three operators: AND (written ∧, or ·), OR (∨, or +) and NOT (¬, or an overbar). The complete definition is a <b>truth table</b>: list every input combination and the output.</p>
+<div class="table-wrap">
+<table>
+  <caption>Table 1.1 — the three basic gates, written out completely.</caption>
+  <thead><tr><th>a</th><th>b</th><th class="num">a ∧ b</th><th class="num">a ∨ b</th><th class="num">¬a</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>0</td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr>
+    <tr><td>0</td><td>1</td><td class="num">0</td><td class="num">1</td><td class="num">1</td></tr>
+    <tr><td>1</td><td>0</td><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr>
+    <tr><td>1</td><td>1</td><td class="num">1</td><td class="num">1</td><td class="num">0</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Two identities are used constantly in this course. <b>De Morgan's laws</b> say ¬(a ∧ b) = ¬a ∨ ¬b and ¬(a ∨ b) = ¬a ∧ ¬b. <b>Distributivity</b> says a ∧ (b ∨ c) = (a ∧ b) ∨ (a ∧ c). These are not curiosities: they are the reason a designer can move an inverter through a circuit without changing what it computes, which is exactly the trick Module 09 uses as a security measure.</p>
+
+<h2 id="combinational-and-sequential">Combinational, sequential, and the clock</h2>
+<p>A <b>combinational</b> circuit's output depends only on its present inputs. A <b>sequential</b> circuit also remembers something: its output depends on inputs <i>and</i> on stored state. The memory element is the <b>flip-flop</b>, which stores one bit, or a <b>register</b>, which is a row of flip-flops storing a whole word (say 32 bits).</p>
+<p>Flip-flops are driven by a <b>clock</b>: a square wave that ticks at a fixed rate. On each active edge the flip-flop copies its input to its stored value and holds it until the next edge. That single rule turns a tangle of gates into a machine that advances in discrete steps, called <b>control steps</b> or cycles. It also makes “what does this circuit do?” a question with a well-defined answer: what does it compute per cycle, given the state it started in?</p>
+
+<figure>
+  <img src="../assets/img/m01-gates.svg" alt="A netlist: inputs a, b and c feed an AND gate and a NOT gate; both feed an OR gate whose output drives a clocked register holding y." width="720" height="320">
+  <figcaption><b>Figure 1.1 — one combinational block and one register.</b> The gates compute y = (a ∧ b) ∨ ¬c; the register samples that value once per clock edge. Everything to the left of the register is combinational; the register is the only memory in the picture.</figcaption>
+</figure>
+
+<h2 id="netlist-rtl">Netlist, RTL, synthesis, simulation</h2>
+<p>Four words that beginners mix up, so here they are side by side.</p>
+<div class="table-wrap">
+<table>
+  <caption>Table 1.2 — the four words, in the order you meet them in a design flow.</caption>
+  <thead><tr><th>Word</th><th>What it is</th><th>What it looks like</th></tr></thead>
+  <tbody>
+    <tr><td><b>RTL</b></td><td>Register-transfer level: a description of what happens between registers each cycle — “in this cycle, R2 gets R1 + R3”.</td><td>Verilog/VHDL source, or the output of a high-level synthesis tool.</td></tr>
+    <tr><td><b>Netlist</b></td><td>A flat list of gates (or standard cells) and the wires connecting them. No “cycles”, no variables — just instances and nets.</td><td>Produced by logic synthesis from the RTL.</td></tr>
+    <tr><td><b>Synthesis</b></td><td>Translation downwards: C → RTL is <i>high-level</i> synthesis; RTL → gates is <i>logic</i> synthesis.</td><td>A tool run, not a document.</td></tr>
+    <tr><td><b>Simulation</b></td><td>Running a model of the design on a computer, cycle by cycle, with inputs you choose.</td><td>A <b>testbench</b> supplies those inputs and checks the outputs.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The chapter you were given uses exactly this chain when it describes the high-level synthesis (HLS) framework: a behavioural description is transformed into “memory elements, storage units, multiplexers/demultiplexers, and interconnections (known as Register Transfer Level)” (CH1, p.15). Module 02 opens that box.</p>
+
+<h2 id="walk-the-signal">Step-through: walking a signal through a netlist</h2>
+<p>Reading a netlist means propagating values. Set a = 1, b = 1, c = 0 and step through the diagram below. Use the buttons or the ← and → keys.</p>
+
+<div class="stepper" data-stepper="m01" tabindex="0" role="group" aria-label="Step-through of signal propagation in a netlist">
+  <div class="stepper-stage">
+    <svg viewBox="0 0 700 260" width="700" height="260" role="img" aria-label="Netlist with a equals 1, b equals 1, c equals 0 propagating through AND, NOT and OR gates to a register">
+      <rect x="0" y="0" width="700" height="260" fill="#ffffff"/>
+      <!-- input labels -->
+      <text x="20" y="70" font-size="15" font-weight="700" fill="#131a22" font-family="ui-monospace, monospace">a = 1</text>
+      <text x="20" y="120" font-size="15" font-weight="700" fill="#131a22" font-family="ui-monospace, monospace">b = 1</text>
+      <text x="20" y="215" font-size="15" font-weight="700" fill="#131a22" font-family="ui-monospace, monospace">c = 0</text>
+      <!-- gates -->
+      <rect x="150" y="55" width="120" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/>
+      <text x="210" y="90" text-anchor="middle" font-size="14" font-weight="700" fill="#131a22" font-family="system-ui">AND g1</text>
+      <rect x="150" y="185" width="120" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/>
+      <text x="210" y="220" text-anchor="middle" font-size="14" font-weight="700" fill="#131a22" font-family="system-ui">NOT g3</text>
+      <rect x="340" y="110" width="120" height="70" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/>
+      <text x="400" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="#131a22" font-family="system-ui">OR g2</text>
+      <rect x="530" y="110" width="140" height="70" rx="8" fill="#e6f4ea" stroke="#1c6b3a" stroke-width="2"/>
+      <text x="600" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#131a22" font-family="system-ui">register</text>
+      <text x="600" y="160" text-anchor="middle" font-size="13" fill="#131a22" font-family="system-ui">y (clocked)</text>
+      <!-- wires -->
+      <g stroke="#5c6b7a" stroke-width="2">
+        <line x1="80" y1="65" x2="150" y2="75"/>
+        <line x1="80" y1="115" x2="150" y2="100"/>
+        <line x1="80" y1="210" x2="150" y2="210"/>
+        <line x1="270" y1="85" x2="340" y2="130"/>
+        <line x1="270" y1="215" x2="340" y2="165"/>
+        <line x1="460" y1="145" x2="530" y2="145"/>
+      </g>
+      <!-- step annotations -->
+      <g data-step="1 2 3 4" font-size="13" font-weight="700" font-family="ui-monospace, monospace">
+        <text x="150" y="40" fill="#0b5fa5">1 ∧ 1 = 1</text>
+        <text x="150" y="178" fill="#0b5fa5">¬0 = 1</text>
+      </g>
+      <g data-step="2 3 4" font-size="13" font-weight="700" font-family="ui-monospace, monospace">
+        <text x="340" y="100" fill="#0b5fa5">1 ∨ 1 = 1</text>
+      </g>
+      <g data-step="3 4" font-size="14" font-weight="700" font-family="ui-monospace, monospace">
+        <text x="530" y="100" fill="#1c6b3a">y ← 1</text>
+      </g>
+      <g data-step="0">
+        <text x="350" y="240" text-anchor="middle" font-size="13" fill="#5c6b7a" font-family="system-ui">Start: inputs known, nothing evaluated yet.</text>
+      </g>
+      <g data-step="4">
+        <text x="350" y="30" text-anchor="middle" font-size="13" fill="#6b3fa0" font-family="system-ui">All gates evaluated; the register takes the value at the next clock edge.</text>
+      </g>
+    </svg>
+  </div>
+  <div class="stepper-controls">
+    <button data-prev type="button">← Previous</button>
+    <span class="stepper-status" aria-live="polite"></span>
+    <button data-next type="button">Next →</button>
+  </div>
+  <p class="stepper-caption"></p>
+  <script type="application/json" class="stepper-steps">[
+    "Step 1: the inputs are fixed. a = 1, b = 1, c = 0. Nothing has been computed yet.",
+    "Step 2: the AND gate sees 1 and 1, so its output is 1. The NOT gate sees 0, so its output is 1. Combinational gates are evaluated from inputs towards outputs.",
+    "Step 3: the OR gate now has both its inputs, 1 and 1, so its output is 1.",
+    "Step 4: the register's input is 1. At the next rising clock edge the register stores 1, and y becomes 1 until the next edge.",
+    "Done. One full evaluation of the combinational block took no time in this model; the only thing that takes time is the clock edge. That is the mental model to keep: compute within a cycle, commit at the edge."
+  ]</script>
+</div>
+
+<h2 id="math">The mathematics, derived from scratch</h2>
+<p>Nothing above needs more than arithmetic, but it is worth deriving one formula properly, because the rest of the course does this repeatedly: <i>state the symbols, write the definition, compute one case by hand</i>.</p>
+<div class="box math">
+  <span class="label">Derivation 1.1 — evaluating y = (a ∧ b) ∨ ¬c, and counting the gates</span>
+  <p><b>Symbols.</b> a, b, c ∈ {0,1} are inputs; ∧ is AND, ∨ is OR, ¬ is NOT; y ∈ {0,1} is the output.</p>
+  <p><b>Step 1 — split the expression into sub-expressions.</b> Write t₁ = a ∧ b, t₂ = ¬c, y = t₁ ∨ t₂. Each sub-expression becomes one gate. <span class="why">Why: a gate computes exactly one Boolean function of its inputs, so one sub-expression per gate.</span></p>
+  <p><b>Step 2 — evaluate for (a,b,c) = (1,1,0).</b></p>
+  <span class="step" data-n="2a">t₁ = 1 ∧ 1 = 1</span>
+  <span class="step" data-n="2b">t₂ = ¬0 = 1</span>
+  <span class="step" data-n="2c">y = t₁ ∨ t₂ = 1 ∨ 1 = 1</span>
+  <p><b>Step 3 — check every input combination.</b> A combinational function of n inputs is fully specified by its truth table, which has 2ⁿ rows. Here n = 3, so 2³ = 8 rows. <span class="why">Why 2ⁿ: each of the n inputs is independently 0 or 1, so the number of input vectors is 2 × 2 × … (n times) = 2ⁿ.</span></p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>a</th><th>b</th><th>c</th><th class="num">t₁ = a∧b</th><th class="num">t₂ = ¬c</th><th class="num">y = t₁∨t₂</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>0</td><td>0</td><td class="num">0</td><td class="num">1</td><td class="num">1</td></tr>
+      <tr><td>0</td><td>0</td><td>1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+      <tr><td>0</td><td>1</td><td>0</td><td class="num">0</td><td class="num">1</td><td class="num">1</td></tr>
+      <tr><td>0</td><td>1</td><td>1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+      <tr><td>1</td><td>0</td><td>0</td><td class="num">0</td><td class="num">1</td><td class="num">1</td></tr>
+      <tr><td>1</td><td>0</td><td>1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+      <tr><td>1</td><td>1</td><td>0</td><td class="num">1</td><td class="num">1</td><td class="num">1</td></tr>
+      <tr><td>1</td><td>1</td><td>1</td><td class="num">1</td><td class="num">0</td><td class="num">1</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Step 4 — simplify with De Morgan and check the simplification on the same inputs.</b> Using ¬c ∨ (a ∧ b) = ¬(c ∧ ¬(a ∧ b)), the same function needs 4 gates instead of 3 plus an inverter tree — the point is only that the truth table, not the written formula, defines the function. <span class="why">Why this matters: two different netlists can compute the same function. Proving that they do is exactly the problem Module 04 solves for a whole synthesis step.</span></p>
+</div>
+
+<div class="box try">
+  <span class="label">Worked example, checked in Python</span>
+  <p>Type this in a notebook and confirm the table above — building the habit of checking a hand derivation with code is what makes results trustworthy later.</p>
+<pre><code>def y(a, b, c):
+    t1 = a and b          # AND
+    t2 = not c            # NOT
+    return int(t1 or t2)  # OR
+
+rows = [(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+for a, b, c in rows:
+    print(a, b, c, "->", y(a, b, c))
+# 8 rows, and y == 1 for every row except (0,0,1), (0,1,1), (1,0,1)</code></pre>
+  <p class="small">Check by hand: y = 0 exactly when ¬c = 0 (so c = 1) and a ∧ b = 0 (so not both a and b are 1). That is the three rows ending in 1 above. The formula and the code agree.</p>
+</div>
+
+<h2 id="scan-and-fsmd">Two things you will meet again immediately</h2>
+<p><b>The scan chain.</b> Testing a chip requires controlling and observing the inside of it. The standard trick, called design for test (DFT), is to chain every flip-flop into one long shift register: in test mode the chain can be loaded and read out serially. It makes testing cheap — and it makes the contents of every register readable by anyone with access to the test port. That is the attack SRIL defends against, and its first sentence states the double edge plainly: the scan chain “can be used as a side channel to retrieve the secret keys of a cryptographic implementation on hardware” (SRIL, p.1). External verification of that claim is in Module 09.</p>
+<p><b>The FSMD.</b> A finite state machine with a datapath (FSMD) is the standard formal model of a sequential circuit: a set of states, a reset state, inputs, a set of variables (registers), outputs, a next-state function and a update function. The register-sharing paper you will study defines it exactly this way (RSV, p.2). If you can read an FSMD, you can read the formal half of this literature.</p>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m01"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>CH1</b>, p.1–2 (motivation: reusable designs, several parties in the chain); p.15 (the HLS framework produces memory elements, storage units, multiplexers/demultiplexers and interconnections, i.e. RTL); p.16 (generic HLS flow, data-flow graph, scheduling). Page numbers refer to the 25-page PDF rendering of <code>ch1_2024.docx</code>.</li>
+    <li><b>SRIL</b>, p.1 (scan chain as a side channel; taint analysis; bubble pushing).</li>
+    <li><b>RSV</b>, p.2 (definition of an FSMD as an ordered tuple).</li>
+    <li>External: Gajski &amp; Ramachandran, “Introduction to high-level synthesis”, <i>IEEE Design &amp; Test of Computers</i> 11(4), 1994 — <a href="https://ieeexplore.ieee.org/document/329454/">ieeexplore.ieee.org/document/329454</a>. Used to check that RTL is the level at which variables are assigned to storage units and operations to functional units.</li>
+  </ol>
+  <p class="small">Every claim above is either paraphrased from the page named, or is standard textbook material checked against the external source listed. Nothing here is quoted at length.</p>
+</div>

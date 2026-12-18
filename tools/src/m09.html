@@ -1,0 +1,118 @@
+<p class="kicker">Module 09 · Side channels</p>
+<h1>Scan chains, taint analysis, bubble pushing and TVLA</h1>
+<p class="lede">A design can compute the right answer and still leak the key. This module follows one defence end to end: find which variables are secret, find which registers hold them, corrupt what those registers store without changing the output, and then prove the leak is gone with a statistical test.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 70 minutes</li>
+  <li><b>Prerequisites</b> Modules 01–02, 06; the t-test idea from any statistics course</li>
+  <li><b>Sources</b> SRIL p.1–7 (all seven pages)</li>
+  <li><b>You will</b> push an inverter pair through an adder, and compute a t-statistic</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>explain how a scan chain becomes a side channel, with a citation to the original attack;</li>
+    <li>explain taint analysis at the behavioural level and how the result reaches registers;</li>
+    <li>derive the identity that lets an inverter pair be pushed through an adder, and check it on 4-bit numbers;</li>
+    <li>write Welch's t-statistic and explain what the 4.5 threshold means;</li>
+    <li>state the paper's overhead numbers and the two places where its statistical statement is imprecise or wrong.</li>
+  </ol>
+</div>
+
+<h2 id="scan">From test structure to side channel</h2>
+<p>Design for test inserts a <b>scan chain</b>: every flip-flop is wired into one long shift register, so in test mode the whole internal state can be loaded and read out serially. It is the cheapest way to get high test coverage, and it is the reason a chip can be tested at all.</p>
+<p>It is also a wire from the secret to the outside. The original attack showed that the scan chain of a DES implementation can be used to recover the key: by loading pairs of known plaintexts differing in one bit and scanning out the internal state, the attacker first maps the chain, then recovers round keys from three more plaintexts (Yang, Wu &amp; Karri 2004). The SRIL paper opens with exactly this: the scan chain “can be used as a side channel to retrieve the secret keys of a cryptographic implementation on hardware” (SRIL, p.1).</p>
+
+<figure>
+  <img src="../assets/img/m09-scan.svg" alt="Three flip-flops in a scan chain; a sensitive register followed by an even number of inverters stores a corrupted value while the circuit output is unchanged." width="720" height="335">
+  <figcaption><b>Figure 9.1 — the defence in one picture.</b> The scan chain still reads the register, but the register no longer holds the secret; it holds a corrupted version of it, and the logic downstream is arranged so the output is unchanged.</figcaption>
+</figure>
+
+<h2 id="taint">Step 1: which variables are secret?</h2>
+<p><b>Taint analysis</b> is a dataflow analysis that marks values derived from a secret as “tainted” and propagates the mark through operations. The paper runs a taint analysis on the behavioural C specification to find variables that may leak sensitive information <i>explicitly or implicitly</i> — explicitly meaning the value flows into them, implicitly meaning control flow depends on the secret (SRIL, p.1–2).</p>
+<p>That taint information is then handed to the <b>allocation and binding</b> phase of HLS, which is what maps variables to registers. The output is the list of <b>sensitive registers</b>: the ones that will hold tainted values (SRIL, p.2). This is the clean part of the idea, and it is worth noticing why it needs HLS at all: at the behavioural level you know which variables are secret, at RTL you know which registers exist, and only the synthesis flow knows the map between them.</p>
+
+<h2 id="bubble">Step 2: corrupt what those registers store</h2>
+<p><b>Bubble pushing</b> is the classic logic-synthesis trick of moving an inverter through a gate and flipping the gate's symbol instead — pushing a “bubble” along a wire. The paper's idea is to use it as a defence: insert a random <i>even</i> number of inverters at the output of each sensitive register and push them through the datapath. An even number means the function is unchanged; but the bits stored in the register along the way are not (SRIL, p.2).</p>
+<p>Mechanically the algorithm is simple: pick a set of bubbles, push each one forward or backward up to one level in a random direction, update the modified components, and repeat. The number of iterations is set to the total fan-in of the sensitive registers, on the intuition that a register with a bigger cone of influence needs more pushes to be well corrupted (SRIL, p.2). The paper works out the transformation for logic gates, adders, subtractors, multipliers and multiplexers (SRIL, p.2–3).</p>
+
+<div class="box math">
+  <span class="label">Derivation 9.1 — pushing an inverter pair through an adder</span>
+  <p><b>Symbols.</b> Work modulo 2ⁿ with n-bit numbers. The <b>ones' complement</b> of x is ¬x = 2ⁿ − 1 − x (flip every bit). Let a, b be n-bit operands.</p>
+  <p><b>Step 1 — compute the sum of the complements.</b></p>
+  <p class="eq">¬a + ¬b = (2ⁿ − 1 − a) + (2ⁿ − 1 − b) = 2<sup>n+1</sup> − 2 − a − b <span class="num">(9.1)</span></p>
+  <p><b>Step 2 — reduce modulo 2ⁿ.</b> Since 2<sup>n+1</sup> = 2·2ⁿ ≡ 0 (mod 2ⁿ),</p>
+  <p class="eq">¬a + ¬b ≡ 2ⁿ − 2 − a − b (mod 2ⁿ) = (2ⁿ − 1 − (a+b)) − 1 = ¬(a+b) − 1 <span class="num">(9.2)</span></p>
+  <p><b>Step 3 — rearrange.</b> Therefore</p>
+  <p class="eq">¬(a + b) = ¬a + ¬b + 1 <span class="num">(9.3)</span></p>
+  <p><span class="why">Why this is the paper's key identity: it says that inverting the inputs of an adder and then adding 1 gives the inverted sum. The “+1” is a carry-in. So an inverter pair can be pushed from the output of an adder back to its inputs, provided the carry-in is also flipped — which is exactly the bookkeeping the paper's bubble-pushing rules perform (SRIL, p.2–3).</span></p>
+  <p><b>Step 4 — check on 4-bit numbers.</b> Take a = 3 (0011) and b = 5 (0101), n = 4, so arithmetic is mod 16.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Quantity</th><th class="num">binary</th><th class="num">decimal</th></tr></thead>
+    <tbody>
+      <tr><td>a</td><td class="num">0011</td><td class="num">3</td></tr>
+      <tr><td>b</td><td class="num">0101</td><td class="num">5</td></tr>
+      <tr><td>¬a</td><td class="num">1100</td><td class="num">12</td></tr>
+      <tr><td>¬b</td><td class="num">1010</td><td class="num">10</td></tr>
+      <tr><td>¬a + ¬b + 1 (mod 16)</td><td class="num">0111</td><td class="num">7</td></tr>
+      <tr><td>a + b = 8, then ¬(a+b)</td><td class="num">0111</td><td class="num">7</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Both sides give 7. The identity holds, and you have just verified a hardware transformation by hand — the same check the paper's tool performs on every component it modifies.</p>
+</div>
+
+<h2 id="tvla">Step 3: prove the leak is gone</h2>
+<p>The defence is only as good as its evidence, and the evidence here is a statistical test called <b>TVLA</b> (test vector leakage assessment). The idea: collect two sets of power traces, A and B, where the only difference is whether a chosen intermediate value is fixed or random. If the two sets are statistically distinguishable, the design leaks information about that value.</p>
+<div class="box math">
+  <span class="label">Derivation 9.2 — Welch's t-statistic, and what 4.5 means</span>
+  <p><b>Symbols.</b> Set A has n<sub>A</sub> traces with mean μ<sub>A</sub> and standard deviation s<sub>A</sub> at a given time point; set B likewise. The two sets may have different sizes and variances.</p>
+  <p><b>Step 1 — standard error of the difference of means.</b> If the two samples are independent,</p>
+  <p class="eq">SE = sqrt( s<sub>A</sub>²/n<sub>A</sub> + s<sub>B</sub>²/n<sub>B</sub> ) <span class="num">(9.4)</span></p>
+  <p><span class="why">Why: the variance of a mean of n independent samples is σ²/n, and variances of independent quantities add — so the variance of (μ̂<sub>A</sub> − μ̂<sub>B</sub>) is the sum of the two.</span></p>
+  <p><b>Step 2 — the statistic.</b> t = (μ̂<sub>A</sub> − μ̂<sub>B</sub>) / SE. For equal sizes n and equal variances s, this simplifies to</p>
+  <p class="eq">t = Δ / sqrt(2s²/n) = Δ · sqrt(n / (2s²)) <span class="num">(9.5)</span></p>
+  <p><b>Step 3 — read the formula.</b> t grows like √n: quadrupling the number of traces doubles t for the same underlying difference. This is why “no leak detected” is always a statement about a sample size — a leak too small to see at 1,000 traces may be obvious at 100,000.</p>
+  <p><b>Step 4 — where 4.5 comes from.</b> Under the null hypothesis (no difference), t is approximately standard normal for large n. The two-sided tail probability at 4.5 is about 6.8 × 10⁻⁶, i.e. roughly one in 150,000 — often quoted as a 99.999% confidence threshold. The TVLA specification used in practice sets exactly this threshold and requires the test to be repeated on an independent data set, with failure only if the same time point exceeds it in both (Rambus TVLA documentation; ISO/IEC 17825 discusses the same procedure and its statistical limitations).</p>
+</div>
+
+<div class="widget" data-widget="ttest">
+  <p class="wtitle">Interactive · Welch's t-statistic and the 4.5 threshold</p>
+</div>
+
+<h2 id="results">What the paper reports</h2>
+<ul>
+  <li><b>Overhead.</b> Average area increase 3.86%, average timing increase 4.58%, measured on RTL for the MOTION and AES benchmarks with Xilinx ISE 14.7 (SRIL, p.5). The paper calls this negligible, and the numbers support “small” rather than “none”.</li>
+  <li><b>Corruption.</b> A table of the total corruption of register contents per benchmark (SRIL, p.4, Table II).</li>
+  <li><b>Leakage.</b> A TVLA experiment on an AES design on a SASEBO board: the unprotected design shows t-scores outside the threshold, the protected one stays inside (SRIL, p.5–6).</li>
+  <li><b>Future work.</b> Checking resilience against power analysis using another metric, Measurements To Disclose (MTD), and extending beyond power to other channels (SRIL, p.7).</li>
+</ul>
+
+<div class="box bad">
+  <span class="label">Two claims to correct</span>
+  <p><b>1. The direction of the t-score.</b> The paper writes: “A large t-score obtained in the TVLA indicates the sets to have been extracted from the same population” (SRIL, p.6). That is backwards. A large |t| means the two sets are <i>distinguishable</i> — their means differ by more than sampling noise — which is precisely the evidence of leakage. If a large t-score meant “same population”, the test could never fail.</p>
+  <p><b>Corrected statement:</b> “a small |t| (below the threshold) is consistent with the two sets coming from the same population, i.e. no detectable leakage; a large |t| indicates a detectable difference, i.e. leakage.” External confirmation: the TVLA specification states that if the t-statistic exceeds ±4.5 at the same time point in two independent data sets, the device is leaking data-dependent information (Rambus, <i>Test Vector Leakage Assessment: Derived Test Requirements with AES</i>); the ISO/IEC 17825 procedure is described in the same terms, with |T| &gt; C meaning FAIL.</p>
+  <p><b>2. The confidence figure.</b> The paper says |±4.5| indicates a non-leaky design “with 99.99% confidence” (SRIL, p.6). The threshold 4.5 corresponds to a two-sided tail of about 6.8 × 10⁻⁶, i.e. 99.999% (three nines after the 99.99), which is how the TVLA documentation states it. This is a precision slip, not a conceptual error — but if you quote a threshold in your own paper, quote the associated α as well.</p>
+</div>
+
+<div class="box warn">
+  <span class="label">A question the paper leaves open (unverified)</span>
+  <p>Bubble pushing is a <i>structural</i> transformation of the netlist. If the attacker obtains the modified RTL — which the RTL-level threat models in Modules 05 and 07 assume is possible — the transformation is deterministic and can be undone. The paper's own framing of the defence is that the number of bubbles is random (SRIL, p.1–2), which suggests the attacker is assumed not to know the exact modification. I could not find a statement of this assumption in the paper, so treat the scope of the defence as <b>unverified</b> and check it before relying on it.</p>
+</div>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m09"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>SRIL</b> — “SRIL: Securing Registers from Information Leakage at Register Transfer Level” (Panigrahi, Rao, Singha, Karfa). Pages used: p.1 (abstract; scan chain as a side channel; taint analysis on the behavioural specification; sensitive registers; RTL bubble-pushing algorithm; first work to use bubble pushing at RTL; negligible overhead); p.2 (taint information fed into allocation and binding; Algorithm 1: insert a random even number of bubbles at the output of each sensitive register, push forward or backward up to one level, iterate fan-in times; bubble pushing on gates, adders, subtractors, multipliers, multiplexers); p.3 (transformation identities, including ¬(a+b) = ¬a + ¬b + 1); p.4 (Table I benchmark characteristics; Table II register content corruption); p.5 (average area overhead 3.86%, timing overhead 4.58%; AES TVLA setup on SASEBO); p.6 (t-score discussion; the ±4.5 threshold and the confidence figure); p.7 (conclusion; future work on MTD).</li>
+    <li>External: B. Yang, K. Wu, R. Karri, “Scan Based Side Channel Attack on Dedicated Hardware Implementations of Data Encryption Standard”, ITC 2004 — <a href="https://doi.org/10.1109/TEST.2004.1386969">doi.org/10.1109/TEST.2004.1386969</a>, preprint <a href="https://eprint.iacr.org/2004/083.pdf">eprint.iacr.org/2004/083.pdf</a>.</li>
+    <li>External: Rambus (Cryptography Research), “Test Vector Leakage Assessment (TVLA): Derived Test Requirements (DTR) with AES” — <a href="https://www.rambus.com/wp-content/uploads/2015/08/TVLA-DTR-with-AES.pdf">rambus.com/…/TVLA-DTR-with-AES.pdf</a> (Welch's t-test, the ±4.5 threshold, and the requirement to repeat on independent data sets).</li>
+    <li>External: ISO/IEC 17825 (preview) — <a href="https://webstore.ansi.org/preview-pages/ISO/preview_ISO+IEC+17825-2024.pdf">webstore.ansi.org/preview-pages/ISO/preview_ISO+IEC+17825-2024.pdf</a>; and a critical analysis of that standard at <a href="https://eprint.iacr.org/2022/229.pdf">eprint.iacr.org/2022/229.pdf</a> (the general statistical test procedure; threshold and sample size; family-wise error rate concerns).</li>
+  </ol>
+  <p class="small">The 4-bit verification in Derivation 9.1 is my arithmetic on the paper's identity. The tail probability quoted for 4.5 is the standard normal two-sided value; it is an approximation that the test relies on for large samples.</p>
+</div>

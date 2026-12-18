@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 315" width="720" height="315" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid meet">
+<title id="t">CNN layer pipeline and the watermarking step</title>
+<desc id="d">Five boxes: input image, convolution with three kernels, leaky ReLU, max pooling, fully connected. A panel below gives the convolution formula and explains that a facial signature is encoded as register-sharing constraints inside the datapath.</desc>
+<rect x="0" y="0" width="720" height="315" fill="#ffffff"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<style>line{marker-end:url(#ah)}</style>
+
+<text x="20" y="24" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">The convolutional layer, and the same layer as a secured IP core</text>
+<rect x="30" y="60" width="120" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="90.0" y="86.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">input</text>
+<text x="90.0" y="102.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">image</text>
+<rect x="160" y="60" width="120" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="220.0" y="86.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">convolution</text>
+<text x="220.0" y="102.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">3 kernels</text>
+<rect x="300" y="60" width="120" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="360.0" y="86.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">leaky</text>
+<text x="360.0" y="102.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">ReLU</text>
+<rect x="430" y="60" width="120" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="490.0" y="86.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">max</text>
+<text x="490.0" y="102.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">pool 2×2</text>
+<rect x="560" y="60" width="120" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="620.0" y="86.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">fully</text>
+<text x="620.0" y="102.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">connected</text>
+<line x1="150" y1="90" x2="160" y2="90" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="280" y1="90" x2="290" y2="90" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="410" y1="90" x2="420" y2="90" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="540" y1="90" x2="550" y2="90" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="30" y="150" width="650" height="110" rx="8" fill="#f3eefb" stroke="#6b3fa0"/>
+<text x="48" y="176" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#6b3fa0">Inside the convolution box: out(i,j) = ΣΣ in(i+u, j+v) · K(u,v)</text>
+<text x="48" y="202" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b3fa0">5×5 image, 3×3 kernel → 3×3 feature map. Nine positions, nine dot products.</text>
+<text x="48" y="228" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b3fa0">Watermark step: the vendor's facial signature is encoded as extra register-sharing constraints,</text>
+<text x="48" y="246" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6b3fa0">so the datapath itself carries evidence of ownership (Pc, TT).</text>
+<text x="360" y="295" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">Two ideas in one paper: how a convolution works, and how to watermark the hardware that runs it.</text>
+</svg>

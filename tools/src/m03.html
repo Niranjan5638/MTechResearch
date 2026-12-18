@@ -1,0 +1,148 @@
+<p class="kicker">Module 03 · Mathematics</p>
+<h1>Boolean algebra, CNF, SAT, SMT and BDDs</h1>
+<p class="lede">Every tool in your reading list ends up asking a yes/no question about a circuit: “is there an input that makes these two designs differ?”, “does a key exist that satisfies all observations?”, “is this locked design ever wrong?”. This module builds the machinery that answers such questions, from clauses up to the solvers the papers actually call.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 75 minutes</li>
+  <li><b>Prerequisites</b> Module 01 (gates, truth tables)</li>
+  <li><b>Sources</b> RTLQ p.4–5; GAUR p.3; RSV p.4; HTD p.4</li>
+  <li><b>You will</b> convert a gate to CNF by hand and run DPLL on paper</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>define literal, clause, CNF and 3-CNF, and write the CNF of a small gate;</li>
+    <li>derive the Tseitin clauses for AND, OR and NOT, and explain why they avoid exponential blow-up;</li>
+    <li>run DPLL by hand on a four-variable formula and say what unit propagation and backtracking do;</li>
+    <li>explain what an SMT solver adds to a SAT solver, and why the locking-attack paper needs it;</li>
+    <li>build a reduced ordered BDD for a three-variable function and say when BDDs are the wrong tool.</li>
+  </ol>
+</div>
+
+<h2 id="why">Why satisfiability is the engine of this field</h2>
+<p>Take the question “are these two netlists equivalent?”. Give both netlists the same inputs, and ask: does there exist an input vector for which the outputs differ? If the answer is “no such input exists”, the designs are equivalent. That is one satisfiability query, and the register-sharing paper's equivalence check is exactly of this shape (RSV, p.4). The locking attack asks “is there a key and an input that make two candidate keys disagree?” (RTLQ, p.4). The genetic-algorithm paper's baseline is an SMT solver doing the same (GAUR, p.1). Learn the machinery once and you can read all three.</p>
+
+<h2 id="cnf">Literals, clauses, CNF</h2>
+<p>A <b>literal</b> is a variable or its negation: x, ¬x. A <b>clause</b> is an OR of literals: (x ∨ ¬y ∨ z). A formula in <b>conjunctive normal form</b> (CNF) is an AND of clauses. If every clause has at most three literals it is <b>3-CNF</b>.</p>
+<p>A clause is satisfied if <i>at least one</i> of its literals is true, so a clause forbids exactly one combination of its variables. (x ∨ ¬y) forbids x = 0, y = 1. That reading — a clause is a forbidden pattern — is the one to keep: a CNF formula is a list of patterns that must not occur.</p>
+<div class="box def">
+  <span class="label">Definitions you will see again</span>
+  <p><b>SAT.</b> Given a CNF formula F, is there an assignment of 0/1 to its variables that makes every clause true? If yes, F is <i>satisfiable</i> and the assignment is a <i>model</i>. <b>UNSAT.</b> No such assignment exists.</p>
+  <p><b>SMT.</b> Satisfiability <i>modulo theories</i>: the same question, but variables may be integers, bit-vectors, arrays, or terms over uninterpreted functions, with the usual arithmetic meanings built in.</p>
+</div>
+
+<h2 id="tseitin">Tseitin encoding: a gate becomes clauses</h2>
+<p>The naive route from a formula to CNF is to distribute AND over OR. That can blow up exponentially. The standard fix, published by Tseitin in 1968, introduces one fresh variable per subformula and asserts the equivalence with a small set of clauses; the size grows linearly with the circuit (Tseitin 1968; Tseitin transformation, see sources).</p>
+<figure>
+  <img src="../assets/img/m03-tseitin.svg" alt="An AND gate with inputs a and b and a new output variable t, plus the three clauses that make t equal a AND b." width="720" height="330">
+  <figcaption><b>Figure 3.1 — one gate, one new variable, three clauses.</b> Read the three clauses as forbidden patterns: t may not be true while a is false; t may not be true while b is false; t may not be false while both a and b are true. Together they force t ↔ (a ∧ b).</figcaption>
+</figure>
+
+<div class="box math">
+  <span class="label">Derivation 3.1 — the CNF of t ↔ (a ∧ b), from the truth table</span>
+  <p><b>Symbols.</b> a, b, t ∈ {0,1}. We want a formula that is true exactly when t has the same value as a ∧ b.</p>
+  <p><b>Step 1 — write the truth table of the relation and mark the forbidden rows.</b></p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>a</th><th>b</th><th>a ∧ b</th><th>t</th><th>allowed?</th><th>which clause forbids it</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>allowed</td><td>—</td></tr>
+      <tr><td>0</td><td>0</td><td>0</td><td>1</td><td>forbidden</td><td>(¬t ∨ a)</td></tr>
+      <tr><td>0</td><td>1</td><td>0</td><td>0</td><td>allowed</td><td>—</td></tr>
+      <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>forbidden</td><td>(¬t ∨ a)</td></tr>
+      <tr><td>1</td><td>0</td><td>0</td><td>0</td><td>allowed</td><td>—</td></tr>
+      <tr><td>1</td><td>0</td><td>0</td><td>1</td><td>forbidden</td><td>(¬t ∨ b)</td></tr>
+      <tr><td>1</td><td>1</td><td>1</td><td>0</td><td>forbidden</td><td>(t ∨ ¬a ∨ ¬b)</td></tr>
+      <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>allowed</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>Step 2 — turn each forbidden row into one clause.</b> A row is forbidden by the clause that is false on exactly that row. On row (t=1, a=0, b=0) the clause (¬t ∨ a) is false, and on every allowed row it is true. <span class="why">Why: a clause is false on exactly one assignment — the one that falsifies all its literals — so “forbid this row” and “add this clause” are the same instruction.</span></p>
+  <p><b>Step 3 — collect.</b> The forbidden rows collapse into three distinct clauses:</p>
+  <p class="eq">(¬t ∨ a) ∧ (¬t ∨ b) ∧ (t ∨ ¬a ∨ ¬b) <span class="num">(3.1)</span></p>
+  <p><b>Step 4 — count.</b> One gate produced 3 clauses over 3 variables, and adding more gates adds a constant number of clauses each. For a circuit with g gates the CNF has O(g) clauses and O(g) variables. <span class="why">Why this matters: linear size is what lets a solver look at a 14,000-cell design at all — the SMT attack reports exactly such sizes, up to 14K combinational and 3K sequential cells (RTLQ, p.5).</span></p>
+  <p><b>Step 5 — the same recipe for the other gates.</b> t ↔ (a ∨ b) gives (t ∨ ¬a) ∧ (t ∨ ¬b) ∧ (¬t ∨ a ∨ b); t ↔ ¬a gives (¬t ∨ ¬a) ∧ (t ∨ a). You can check each by the truth-table method of Step 1 — do it once by hand, it is the fastest way to stop being afraid of CNF.</p>
+</div>
+
+<div class="widget" data-widget="satisfy">
+  <p class="wtitle">Interactive · is this CNF formula satisfiable?</p>
+</div>
+
+<h2 id="dpll">SAT solving: DPLL, by hand</h2>
+<p>The classical algorithm is DPLL (Davis, Putnam, Logemann, Loveland, 1962). It is a search with two accelerators:</p>
+<ol>
+  <li><b>Unit propagation.</b> If a clause has all literals false but one, that last literal must be true. Assign it and repeat.</li>
+  <li><b>Pure literal elimination.</b> If a variable occurs only positively (or only negatively) in the remaining clauses, assign it the satisfying value.</li>
+</ol>
+<p>When neither applies, pick an unassigned variable, try one value, and <b>backtrack</b> if a clause becomes empty (falsified). Modern solvers add clause learning (CDCL) and restarts, but the shape of the search is still DPLL's.</p>
+<div class="box math">
+  <span class="label">Worked example 3.1 — DPLL on four clauses</span>
+  <p>F = (x₁ ∨ x₂) ∧ (¬x₁ ∨ x₃) ∧ (¬x₂ ∨ ¬x₃) ∧ (x₁ ∨ ¬x₄)</p>
+  <span class="step" data-n="1">No clause is unit and no variable is pure, so branch on x₁ = 1. <span class="why">(A choice; the algorithm is allowed to make it blindly.)</span></span>
+  <span class="step" data-n="2">Clause (x₁ ∨ x₂) is now true, and (x₁ ∨ ¬x₄) is true. Clause (¬x₁ ∨ x₃) reduces to the unit clause (x₃), so x₃ = 1 by unit propagation.</span>
+  <span class="step" data-n="3">With x₃ = 1, clause (¬x₂ ∨ ¬x₃) reduces to (¬x₂), so x₂ = 0.</span>
+  <span class="step" data-n="4">All clauses are satisfied with x₁ = 1, x₂ = 0, x₃ = 1 and x₄ free. SAT. <span class="why">The free variable shows that a model need not be unique — which is exactly why a solver's answer to “give me a key” may be a key, not <i>the</i> key.</span></span>
+  <p><b>Complexity.</b> SAT is NP-complete: no known algorithm is polynomial in the worst case, and 2ⁿ assignments is the brute-force bound. In practice, structured formulas from circuits are solved quickly — which is precisely the empirical fact that the locking attacks exploit.</p>
+</div>
+
+<h2 id="smt">SMT: why a bit-level solver is not enough</h2>
+<p>An RTL description talks about 32-bit integers, comparisons, and array reads. Encoding all of that bit by bit is possible but produces enormous formulas, and the arithmetic structure is lost. An <b>SMT solver</b> keeps those operations as first-class citizens and combines a SAT search with decision procedures for each theory. The Z3 solver, used by the locking-attack paper, is the standard example: it decides formulas over arithmetic, bit-vectors, arrays and uninterpreted functions (de Moura &amp; Bjørner 2008).</p>
+<p>Two details from that paper are worth knowing now, because they are the bridge to Module 07:</p>
+<ul>
+  <li>The attack feeds Z3 a formula saying “there exist two different key values K₁, K₂ and an input I such that the locked design's outputs differ”. A satisfying assignment gives the input — the <b>distinguishing input pattern</b> — and the two keys (RTLQ, p.4).</li>
+  <li>The RTL is first turned into a symbolic program by the KLEE symbolic-execution engine and put in static single assignment (SSA) form, where each variable is assigned exactly once, because that is the shape SMT solvers want (RTLQ, p.4).</li>
+</ul>
+<p>The GAUR paper's baseline is the same SMT attack, and its whole contribution is that a search method can beat it on instances where it times out (GAUR, p.1, p.3). Module 08 takes that up.</p>
+
+<h2 id="bdd">Binary decision diagrams, in one page</h2>
+<p>A <b>binary decision diagram</b> (BDD) is a decision tree over the variables, drawn as a graph: each internal node is a variable, the two outgoing edges are “variable = 0” and “variable = 1”, and the leaves are 0 and 1. A <b>reduced, ordered</b> BDD (ROBDD) imposes three rules:</p>
+<ol>
+  <li>a fixed variable order along every path;</li>
+  <li>no node whose two children are the same (it is redundant);</li>
+  <li>no two nodes with the same variable and the same children (they are merged).</li>
+</ol>
+<p>Under those rules the representation is <b>canonical</b>: two functions are equal exactly when their ROBDDs are identical. That is what makes BDDs attractive for equivalence checking — comparison is a graph isomorphism test, not a search (Bryant 1986).</p>
+<div class="box math">
+  <span class="label">Derivation 3.2 — an ROBDD for f = (a ∧ b) ∨ c, order a &lt; b &lt; c</span>
+  <p><b>Step 1 — Shannon expansion.</b> Every Boolean function splits on one variable:</p>
+  <p class="eq">f = (¬x ∧ f|<sub>x=0</sub>) ∨ (x ∧ f|<sub>x=1</sub>) <span class="num">(3.2)</span></p>
+  <p><span class="why">Why: for any value of x exactly one of the two branches applies, so the two sides agree on all inputs — this is a case split, nothing more.</span></p>
+  <p><b>Step 2 — expand f on a.</b> f|<sub>a=0</sub> = (0 ∧ b) ∨ c = c; f|<sub>a=1</sub> = (1 ∧ b) ∨ c = b ∨ c. So f = (¬a ∧ c) ∨ (a ∧ (b ∨ c)).</p>
+  <p><b>Step 3 — expand the two children on b.</b> c does not mention b, so its b-node is redundant and is deleted (rule 2). b ∨ c splits into: b=0 → c, b=1 → 1.</p>
+  <p><b>Step 4 — expand on c.</b> c splits into c=0 → 0 and c=1 → 1. Both remaining functions are single leaves.</p>
+  <p><b>Step 5 — count nodes.</b> Root a; left child c (with children 0,1); right child b (with children c and 1); the shared c node is merged with the left one (rule 3). Total: 3 internal nodes and 2 leaves, for a function with 3 variables.</p>
+  <p><b>Step 6 — the warning.</b> Change the order and the diagram can change size dramatically, and for some functions (integer multiplication is the classic case) every order is exponential. <span class="why">Why this is a research-relevant fact: “SAT-hard” and “BDD-hard” locked circuits are constructed by making exactly these structures expensive, and the logic-locking survey notes that techniques claiming BDD-based provable resiliency were later broken by other means (Kamali et al. 2022, §5).</span></p>
+</div>
+
+<h2 id="which-tool">Which engine for which question</h2>
+<div class="table-wrap">
+<table>
+  <caption>Table 3.1 — the three engines, and what each is good at.</caption>
+  <thead><tr><th>Engine</th><th>Answers</th><th>Strength</th><th>Weakness</th></tr></thead>
+  <tbody>
+    <tr><td>SAT (DPLL/CDCL)</td><td>Is this CNF satisfiable?</td><td>Fast on structured circuit formulas; gives a counterexample when satisfiable</td><td>No arithmetic; worst case exponential</td></tr>
+    <tr><td>SMT (Z3 and friends)</td><td>Is this formula over integers/bit-vectors/arrays satisfiable?</td><td>Keeps 32-bit arithmetic and comparisons intact; gives a model</td><td>Decidable theories can still be slow; solver timeouts become research results (RTLQ, p.5–6)</td></tr>
+    <tr><td>BDD / ROBDD</td><td>Are these two functions equal? What is this function?</td><td>Canonical, so equality is cheap; good for equivalence checking</td><td>Size depends on variable order; can be exponential</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m03"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>RTLQ</b>, p.4 (Algorithm 1: build F<sub>i</sub> over two key copies, find a DIP satisfying F<sub>i</sub> ∧ (Y₁ ≠ Y₂), query, add the observation; SSA form; KLEE; Z3); p.5 (design sizes up to 14K combinational and 3K sequential cells; solver timeout of 10 hours); p.6 (timeouts and what they imply).</li>
+    <li><b>GAUR</b>, p.1 (the SMT-based attack is the baseline; GA is compared against it); p.3 (key sizes in bits; 32-bit constant keys).</li>
+    <li><b>RSV</b>, p.4 (equivalence of two FSMDs reduced to equivalence of paths; a finite path cover is needed because the number of computations is exponential).</li>
+    <li><b>HTD</b>, p.4 (scikit-learn decision tree, 5–8-fold cross validation) — the machine-learning counterpart of the same “answer a yes/no question from data” idea.</li>
+    <li>External: G. S. Tseitin, “On the complexity of derivation in propositional calculus” (1968; English translation 1970), Springer — <a href="https://doi.org/10.1007/978-1-4899-5327-8_25">doi.org/10.1007/978-1-4899-5327-8_25</a> (the linear-size equisatisfiable CNF encoding, built by giving each subformula its own variable).</li>
+    <li>External: L. de Moura and N. Bjørner, “Z3: An Efficient SMT Solver”, TACAS 2008 — <a href="https://doi.org/10.1007/978-3-540-78800-3_24">doi.org/10.1007/978-3-540-78800-3_24</a> (SMT over arithmetic, bit-vectors, arrays and uninterpreted functions).</li>
+    <li>External: H. M. Kamali, K. Z. Azar, F. Farahmandi, M. Tehranipoor, “Advances in Logic Locking: Past, Present, and Prospects”, IACR ePrint 2022/260 — <a href="https://eprint.iacr.org/2022/260">eprint.iacr.org/2022/260</a> (survey of SAT-, BDD- and ML-based attacks and defences).</li>
+    <li>External: M. Davis, G. Logemann, D. Loveland, “A machine program for theorem-proving”, <i>Communications of the ACM</i> 5(7), 1962, pp. 394–397 — <a href="https://doi.org/10.1145/368273.368557">doi.org/10.1145/368273.368557</a> (the DPLL procedure: unit propagation and branching).</li>
+    <li>External: R. E. Bryant, “Graph-Based Algorithms for Boolean Function Manipulation”, <i>IEEE Transactions on Computers</i> C-35(8), 1986, pp. 677–691 — <a href="https://doi.org/10.1109/TC.1986.1676819">doi.org/10.1109/TC.1986.1676819</a> (reduced ordered BDDs are canonical; worst case size is exponential in the number of arguments).</li>
+  </ol>
+</div>

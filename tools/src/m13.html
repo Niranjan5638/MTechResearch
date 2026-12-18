@@ -1,0 +1,104 @@
+<p class="kicker">Module 13 · Language models</p>
+<h1>Language models in hardware security and verification</h1>
+<p class="lede">The newest source in your syllabus is a survey of what large language models can do across six hardware tasks. This module builds the minimum you need to read it critically: what a transformer computes, what pass@k actually measures, and which of the survey's claims are supported by the numbers it cites.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 60 minutes</li>
+  <li><b>Prerequisites</b> Modules 03, 10; basic probability</li>
+  <li><b>Sources</b> LLM p.1–6 (background and code generation), p.6–12 (verification, Trojans, side channels), p.13–14 (challenges, future work, conclusion)</li>
+  <li><b>You will</b> compute pass@k and read an attention formula</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>name the six hardware tasks the survey covers, with one sentence on each;</li>
+    <li>explain tokens, embeddings and self-attention, and derive why the dot products are scaled by √d;</li>
+    <li>derive the pass@k estimator and compute it for a small case;</li>
+    <li>explain what a security property, a security policy and a CWE are in this context;</li>
+    <li>state which of the survey's claims the cited benchmarks support, and which they do not.</li>
+  </ol>
+</div>
+
+<h2 id="six">Six tasks, one survey</h2>
+<p>The survey organises the field into six aspects: (1) HDL code generation, translating a high-level description into synthesizable code; (2) HDL verification, including assertion generation and testbench automation; (3) verification of commercial off-the-shelf (COTS) hardware, using LLM-generated test programs for black-box validation; (4) automated bug fixing, detecting vulnerabilities and generating secure patches; (5) hardware Trojan detection, where the model identifies and explains malicious modifications; and (6) power side-channel analysis, targeting leakage detection and mitigation (LLM, p.1).</p>
+<p>Its framing of why this matters is the same one you have been reading all along: hardware design relies on manual HDL development, which is error-prone and hard to scale, and the globalised supply chain under a zero-trust model makes verification essential (LLM, p.1).</p>
+
+<h2 id="transformer">What the model is actually doing</h2>
+<p>A large language model is a function that predicts the next <b>token</b> given previous tokens. Text — or Verilog — is split into tokens (sub-word pieces), each mapped to a vector called an <b>embedding</b>. The core operation is <b>self-attention</b>: every position looks at every other position and takes a weighted average of their vectors, where the weights are learned.</p>
+<div class="box math">
+  <span class="label">Derivation 13.1 — scaled dot-product attention, and why √d</span>
+  <p><b>Symbols.</b> For each token i, the model computes a query q<sub>i</sub>, a key k<sub>j</sub> and a value v<sub>j</sub>, all in ℝ<sup>d</sup>. The output for token i is</p>
+  <p class="eq">a<sub>i</sub> = Σ<sub>j</sub> softmax<sub>j</sub>( q<sub>i</sub>·k<sub>j</sub> / √d ) · v<sub>j</sub> <span class="num">(13.1)</span></p>
+  <p><b>Step 1 — the score.</b> q<sub>i</sub>·k<sub>j</sub> measures how relevant token j is to token i: large when the vectors align.</p>
+  <p><b>Step 2 — the softmax turns scores into weights.</b> softmax(x)<sub>j</sub> = e<sup>x<sub>j</sub></sup> / Σ<sub>l</sub>e<sup>x<sub>l</sub></sup>. The weights are positive and sum to 1, so the output is a convex combination of the value vectors. <span class="why">Why softmax and not normalising by the sum: exponentiation makes the largest score dominate smoothly, and it is differentiable everywhere.</span></p>
+  <p><b>Step 3 — why divide by √d.</b> Suppose the components of q and k are independent with mean 0 and variance 1. Then q·k = Σ<sub>m=1..d</sub> q<sub>m</sub>k<sub>m</sub> has mean 0 and variance d, because variances of independent terms add. So the typical magnitude of the dot product grows like √d, and dividing by √d brings it back to a constant scale.</p>
+  <p><b>Step 4 — why that matters.</b> If the scores were 10× too large, softmax would saturate: one weight near 1, all others near 0, and the gradient through softmax would nearly vanish. Scaling keeps the attention distribution soft enough to learn from. <span class="why">This is the same vanishing-gradient argument you met with leaky ReLU in Module 11, applied to a different layer.</span></p>
+  <p><b>Step 5 — a number.</b> With d = 64, √d = 8, so a raw dot product of 16 becomes a score of 2.0 — a comfortable range for softmax.</p>
+</div>
+<figure>
+  <img src="../assets/img/m13-llm.svg" alt="A language model in the design loop: specification, prompt, LLM, generated Verilog or assertions, then simulation or formal proof feeding back, with a note on typical failures." width="720" height="335">
+  <figcaption><b>Figure 13.1 — where the model sits.</b> The loop only closes if something can say yes or no: a simulator, a linter, or a formal tool. That observation is the thread running through the survey's own future-work list.</figcaption>
+</figure>
+
+<h2 id="properties">Security properties, policies and CWEs</h2>
+<p>Three terms recur in the verification half of the survey, and they are worth pinning down because they are where an LLM's output has to become checkable.</p>
+<ul>
+  <li>A <b>security property</b> is a formally defined condition that must hold. The survey's Listing 1 shows one as an assertion: <code>no_read_protected_mem := assert (ip_name = uart and read_addr not in range(YY,ZZ))</code> — “if the IP selected is the UART, its read address must stay out of the protected range” (LLM, p.6).</li>
+  <li>A <b>security policy</b> is the same intent in a form a tool can consume. The survey shows a 3-tuple: <code>predicate</code> (“ip_name = uart, id = X, read_address ≥ YY and ≤ ZZ”), <code>timing</code> (“mode = 1”), <code>action</code> (“read_en = 0”) (LLM, p.6).</li>
+  <li>A <b>CWE</b> (Common Weakness Enumeration) is a catalogue identifier for a class of weakness — the survey treats CWE-mapped hardware weakness data as the vocabulary a model needs in order to name what it found (LLM, p.4–5, p.13).</li>
+</ul>
+<p>This is the structure that makes LLM output verifiable: the model proposes a property, and a simulator or a formal engine checks it. The survey's own future-work list leans on exactly that — combining LLMs with symbolic execution, static analysis or formal reasoning engines for more precise bug detection (LLM, p.13).</p>
+
+<h2 id="passk">pass@k, derived</h2>
+<p>How do you score a model that writes Verilog? Not by string similarity — two programs can differ in every character and compute the same thing. The standard is <b>functional correctness</b>: a generated module is correct if it passes the tests. Because generation is stochastic, you sample n programs per problem, count how many pass (c), and report the chance that at least one of k samples is correct.</p>
+<div class="box math">
+  <span class="label">Derivation 13.2 — the unbiased pass@k estimator</span>
+  <p><b>Symbols.</b> n samples per problem, c of them correct, k ≤ n the number you are allowed to try. The estimator used by the survey and by VerilogEval is</p>
+  <p class="eq">pass@k = E<sub>problems</sub>[ 1 − C(n−c, k) / C(n, k) ] <span class="num">(13.2)</span></p>
+  <p>where C(a,b) is “a choose b” (LLM, p.6; Chen et al. 2021; Liu et al. 2023).</p>
+  <p><b>Step 1 — what the ratio counts.</b> C(n,k) is the number of ways to pick k samples out of n. C(n−c, k) is the number of ways to pick k samples out of the <i>wrong</i> ones. Their ratio is the probability that all k picks are wrong.</p>
+  <p><b>Step 2 — complement.</b> One minus that ratio is the probability that at least one of the k picks is right. <span class="why">Why sample without replacement: the k samples are distinct draws from the n you generated, so the count is over subsets, not sequences.</span></p>
+  <p><b>Step 3 — why not the naive estimate.</b> You might try 1 − (1 − ĉ)<sup>k</sup> with ĉ = c/n. That is biased for finite n; the combinatorial form above is the unbiased one, and it is what the literature uses.</p>
+  <p><b>Step 4 — worked example.</b> n = 20, c = 4, k = 5. C(16,5) = 4368 and C(20,5) = 15504, so the ratio is 0.2817 and pass@5 = <b>0.7183</b>. With k = 1 the same data gives 1 − 16/20 = 0.20, and with k = 10 it gives 1 − C(16,10)/C(20,10) = 1 − 8008/184756 = 0.9567.</p>
+  <p><b>Step 5 — read the numbers properly.</b> pass@k rises steeply with k even when the model is weak, because you are allowed to try more attempts. A model with pass@1 = 0.20 and pass@10 = 0.96 is not “96% correct”; it is a model whose 10th attempt often works. Always report k.</p>
+</div>
+
+<div class="widget" data-widget="passk">
+  <p class="wtitle">Interactive · pass@k calculator</p>
+</div>
+
+<h2 id="benchmarks">Benchmarks, and the numbers behind the claims</h2>
+<p>The survey's comparative tables list frameworks and their target HDLs; it reports that most work targets Verilog, with some covering SystemVerilog, VHDL and Tcl for tool scripting (LLM, p.6–7). The public benchmark that matters is <b>VerilogEval</b>: 156 problems taken from HDLBits, graded by simulating generated modules against reference solutions, and scored with pass@k (Liu et al. 2023). Its published numbers for general-purpose models are the reality check on any claim that LLMs “excel” at RTL generation: on the human-written problem set, GPT-4 reaches 43.5% pass@1 and 58.9% pass@10, and GPT-3.5 reaches 26.7% pass@1 (VerilogEval, Table II).</p>
+<div class="box warn">
+  <span class="label">Claim that needs qualifying</span>
+  <p>The survey says that “prompt-based LLMs excel in generating RTL code with the ability to iteratively improve results via prompt refinement” (LLM, p.6).</p>
+  <p><b>What the evidence supports.</b> LLMs generate synthesizable RTL for a substantial fraction of small problems, and iteration through prompts or a checker improves results. What the benchmark numbers do <i>not</i> support is “excel” in an absolute sense: the best general model in VerilogEval reaches 43.5% pass@1 on human-written problems (Liu et al. 2023, Table II). <b>Corrected statement:</b> “LLMs generate correct RTL for a large minority of small, self-contained problems at the first attempt, and iteration against a checker raises that substantially; they are not yet reliable for unsupervised RTL generation.”</p>
+  <p><b>Why the distinction matters for your research:</b> the useful research question is not “can an LLM write Verilog” but “what feedback loop makes a 43% first-attempt rate into something you can ship” — which is exactly where the survey's agentic and formal-feedback directions point (LLM, p.13).</p>
+</div>
+
+<h2 id="future">What the survey itself says is unsolved</h2>
+<p>The challenges and future-directions section is the most useful part for you, because every item is an explicit opening. Grouped as the paper groups them (LLM, p.13):</p>
+<ul>
+  <li><b>Model and data.</b> Domain-specific fine-tuning on curated HDL data; hardware-specific CWE datasets; larger, labelled datasets for SVA generation and bug fixing.</li>
+  <li><b>Post-processing.</b> Coupling LLMs with linters and parsers; automated refinement through program-repair frameworks; reviewer agents.</li>
+  <li><b>Tool integration.</b> Generating Tcl for commercial simulators (VCS, Xcelium) and formal tools (JasperGold); parsing waveforms and coverage reports to generate adaptive tests.</li>
+  <li><b>Reasoning and evaluation.</b> Multi-step context; combining LLMs with symbolic execution and formal engines; standard open benchmarks plus regression testing after a fix.</li>
+  <li><b>Research directions.</b> Lightweight hardware-centric LLMs trained from scratch; side channels beyond masking and redundancy (electromagnetic, timing, fault injection); explainability; multi-agent systems; continuous learning as new vulnerabilities appear.</li>
+</ul>
+<p>Its conclusion is correspondingly measured: the potential is substantial, and the persisting challenges are accuracy, contextual understanding and domain-specific nuance (LLM, p.14).</p>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m13"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>LLM</b> — S. Paria and S. Bhunia, “Harnessing the Power of LLMs for Enhancing Hardware Security”, <i>SN Computer Science</i> 7:218 (2026), doi 10.1007/s42979-026-04799-8. Pages used: p.1 (abstract: the six aspects; manual HDL development is error-prone; zero-trust supply chain); p.4–5 (CWEs; security properties and policies as the representation a tool can consume); p.6 (Listing 1 security property as an assertion; Listing 2 the 3-tuple policy; LLM-based code generation and the claim that LLMs “excel”; pass@k as the evaluation metric); p.6–7 (framework comparison tables; target HDLs); p.13 (open challenges and future research directions, in the five groups summarised above); p.14 (conclusion; data availability and competing interests).</li>
+    <li>External: M. Liu, N. Pinckney, B. Khailany, H. Ren, “VerilogEval: Evaluating Large Language Models for Verilog Code Generation”, ICCAD 2023 — <a href="https://arxiv.org/abs/2309.07544">arxiv.org/abs/2309.07544</a> (156 HDLBits-derived problems, simulation-based grading, the pass@k estimator, and the GPT-4 / GPT-3.5 numbers quoted above).</li>
+    <li>External: M. Chen et al., “Evaluating Large Language Models Trained on Code”, 2021 — <a href="https://arxiv.org/abs/2107.03374">arxiv.org/abs/2107.03374</a> (the unbiased pass@k estimator and the argument that match-based metrics such as BLEU do not track functional correctness).</li>
+    <li>External: L. de Moura and N. Bjørner, “Z3: An Efficient SMT Solver”, TACAS 2008 — <a href="https://doi.org/10.1007/978-3-540-78800-3_24">doi.org/10.1007/978-3-540-78800-3_24</a> (the kind of engine the survey proposes to couple with LLMs for formal feedback).</li>
+  </ol>
+  <p class="small">The attention derivation and the pass@k arithmetic are mine; the attention formula is the standard scaled dot-product form, and the pass@k form is quoted from the two sources above. The benchmark numbers are from VerilogEval, not from the survey.</p>
+</div>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M07 · RTL locking and the SMT/DIP attack — IC Verify &amp; Secure</title>
+<meta name="description" content="TAO's three kinds of lock, the distinguishing-input-pattern algorithm, and what a solver actually has to prove.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="../index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="../index.html">Home</a>
+    <a href="../index.html#modules" aria-current="page">Modules</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../sources.html">Sources</a>
+    <a href="../reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#tao">What TAO locks</a></li>
+      <li><a href="#model">The attack model</a></li>
+      <li><a href="#algorithm">The algorithm</a></li>
+      <li><a href="#example">The paper's worked example, in words</a></li>
+      <li><a href="#results">Results, read critically</a></li>
+      <li><a href="#limits">Stated limitations</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#citations">Citations for this module</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">Module 07 · Attacks on locking</p>
+<h1>RTL locking and the SMT/DIP attack</h1>
+<p class="lede">Logic locking hides the function behind a key. This module explains what TAO locks, then rebuilds the attack that breaks it: a solver, an activated chip, and a loop that keeps asking for one input at a time until the key is pinned down.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 65 minutes</li>
+  <li><b>Prerequisites</b> Modules 03 (SAT/SMT), 06</li>
+  <li><b>Sources</b> RTLQ p.1–6 (all six pages)</li>
+  <li><b>You will</b> run the DIP loop by hand on a 16-key design</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>describe TAO's three locking mechanisms and what a key bit does in each;</li>
+    <li>state the attack model: what the attacker has, and why an activated chip is the key resource;</li>
+    <li>write down the DIP formula and explain each conjunct;</li>
+    <li>explain why the loop terminates, and why it takes about as many iterations as key bits for linear arithmetic;</li>
+    <li>read the results table critically, including the key-size inconsistency between the table and the conclusion.</li>
+  </ol>
+</div>
+
+<h2 id="tao">What TAO locks</h2>
+<p><b>TAO</b> is a locking scheme applied during high-level synthesis: it hides selected semantic information by obfuscating constants, control-flow conditions and datapath structure, all under one key K (RTLQ, p.2). Three mechanisms:</p>
+<div class="table-wrap">
+<table>
+  <caption>Table 7.1 — the three locks (RTLQ, p.2).</caption>
+  <thead><tr><th>Lock</th><th>What is modified</th><th>What the key bit does</th></tr></thead>
+  <tbody>
+    <tr><td><b>Constant locking</b></td><td>A constant c in the design is replaced by a keyed value.</td><td>k<sub>i</sub> restores c: the design uses c ⊕ k<sub>i</sub>, so a wrong key gives a wrong constant.</td></tr>
+    <tr><td><b>Branch locking</b></td><td>A branch condition c<sub>p</sub> in the controller FSM.</td><td>A one-bit key k<sub>j</sub> makes the condition c<sub>p</sub> ⊕ k<sub>j</sub> == 1, so a wrong key takes the wrong branch.</td></tr>
+    <tr><td><b>Datapath locking</b></td><td>Decoy multiplexers are added on the data paths.</td><td>Each decoy MUX is controlled by a key bit k<sub>l</sub>; only the right key routes the correct data in each control state.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Because the key bits are spread across constants (32 bits each in the GAUR experiments), branch conditions (1 bit) and operations (1 bit), the total key size is the sum, and it can reach well over a hundred bits (GAUR, p.3).</p>
+
+<figure>
+  <img src="../assets/img/m07-tao.svg" alt="TAO locks constants, branches and datapath multiplexers to produce locked RTL with key K; an SMT formula yields a distinguishing input pattern whose real output eliminates keys, looping." width="720" height="365">
+  <figcaption><b>Figure 7.1 — the lock and the loop.</b> The left column is the defence; the right column is the attack. Everything in the attack is one solver call plus one query to a real chip, repeated.</figcaption>
+</figure>
+
+<h2 id="model">The attack model</h2>
+<p>Be precise about what the attacker has, because every attack paper's strength is bounded by this list:</p>
+<ul>
+  <li>the <b>locked RTL</b> — the Verilog produced by TAO, including the key input ports (RTLQ, p.1);</li>
+  <li>an <b>activated chip</b>: a real, correctly keyed device on which the attacker can apply any input and observe the output. The paper's blue team supplies exactly this as an oracle (RTLQ, p.5);</li>
+  <li>no knowledge of K.</li>
+</ul>
+<p>That is a strong but realistic model: buying one working device is not hard, and if you can query it you can check any guess. The attack is <b>oracle-guided</b>, which is the standard term.</p>
+
+<h2 id="algorithm">The algorithm</h2>
+<p>Call the locked design P(I, O, K): a relation between inputs, outputs and the key. Give the solver <i>two copies</i> of the key, K₁ and K₂, and ask a single question:</p>
+<p class="eq">Is there an input I such that P(I, O₁, K₁) ∧ P(I, O₂, K₂) ∧ (O₁ ≠ O₂) is satisfiable? <span class="num">(7.1)</span></p>
+<p>If yes, the solver returns such an I. That input is a <b>distinguishing input pattern</b> (DIP): two candidate keys disagree on it, so the real chip's output will rule at least one of them out. Query the chip, get the true output O<sup>d</sup>, and add it as a constraint:</p>
+<p class="eq">F<sub>i+1</sub> = F<sub>i</sub> ∧ P(I<sup>d</sup>, O<sup>d</sup>, K₁) ∧ P(I<sup>d</sup>, O<sup>d</sup>, K₂) <span class="num">(7.2)</span></p>
+<p>Repeat while the formula is satisfiable. When it becomes UNSAT, no input distinguishes the remaining candidate keys, so they are all in the correct equivalence class, and any model of F<sub>i</sub> ∧ (O₁ ≡ O₂) is a key that works (RTLQ, p.4).</p>
+<div class="box def">
+  <span class="label">Why the algorithm terminates (the paper's argument)</span>
+  <p>Each iteration adds an equation linking the unknown key variables, and each iteration rules out at least one equivalence class of keys. For linear arithmetic the key has ‖K‖ unknowns and needs ‖K‖ independent equations, so the loop finishes in about ‖K‖ steps; for non-linear arithmetic it finishes once enough equations are set up, and the search space strictly shrinks each time (RTLQ, p.4).</p>
+</div>
+
+<div class="box math">
+  <span class="label">Derivation 7.1 — why |K| equations determine |K| unknowns</span>
+  <p><b>Symbols.</b> The key is a vector K = (k₁, …, k<sub>n</sub>) of n unknowns over the integers. Each query gives one equation.</p>
+  <p><b>Step 1 — one query, one equation.</b> For a chosen input x and its true output y, the constraint P(x, y, K) is a relation that the true key satisfies. For linear arithmetic it has the form a₁k₁ + … + a<sub>n</sub>k<sub>n</sub> = b, with a and b determined by x and y.</p>
+  <p><b>Step 2 — independent equations pin the solution.</b> n linear equations in n unknowns with a non-singular coefficient matrix have exactly one solution. <span class="why">Why non-singular matters: if two queries give proportional rows, they carry the same information and the key is still ambiguous — which is exactly why the loop does not stop until no DIP remains, rather than after a fixed count.</span></p>
+  <p><b>Step 3 — so the iteration count is bounded by n.</b> In the paper's runs the count is far smaller than the key size — 4 iterations for a 65-bit WAKA key, 5 for a 73-bit one — because each DIP can eliminate a whole equivalence class, not one key (RTLQ, p.5). <span class="why">Why this is the useful intuition: the algorithm's cost tracks the number of <i>distinguishing inputs</i>, not the size of the key space.</span></p>
+  <p><b>Step 4 — worked numbers from Table I.</b> WAKA, 65-bit key, 4 iterations, 524 instructions, 5.16 s, 28 MB. ARF, 32-bit key, 2 iterations, 6863 instructions, 406.97 s. Same algorithm, 79× the time for half the key bits: the cost is driven by the arithmetic in the design, not by the key length.</p>
+</div>
+
+<div class="widget" data-widget="dip">
+  <p class="wtitle">Interactive · run the DIP loop yourself</p>
+</div>
+
+<h2 id="example">The paper's worked example, in words</h2>
+<p>The paper's Listing 1 is small enough to follow without the code: a locked design where two constants are locked with k₁ and k₂ and one branch condition with a Boolean c₁, with true values k₁ = 5, k₂ = 3, c₁ = False. The solver is asked for an input where two candidate keys disagree; it answers a = 1, b = 1, and the real chip says the output is 3. Two more queries (a = 0, b = 0 → 0; then a = −5, b = −1 → −3) follow, and on the fourth iteration Z3 returns UNSAT. Reversing SAT on the accumulated formula gives k₁ = 5, k₂ = 3, c₁ = False — the exact key (RTLQ, p.4).</p>
+<p>Notice what the example demonstrates and what it does not. It demonstrates that a handful of queries can determine the key. It does not demonstrate scale: the real evaluation is the benchmark table, and that table contains timeouts.</p>
+
+<h2 id="results">Results, read critically</h2>
+<div class="table-wrap">
+<table>
+  <caption>Table 7.2 — selected rows from the paper's Table I (RTLQ, p.5). “Comb” and “Seq” are gate counts after synthesis to a 32 nm library.</caption>
+  <thead><tr><th>Benchmark</th><th class="num">LOC</th><th class="num">key bits</th><th class="num">comb cells</th><th class="num">seq cells</th><th class="num">iterations</th><th class="num">time (s)</th></tr></thead>
+  <tbody>
+    <tr><td>WAKA</td><td class="num">753</td><td class="num">65</td><td class="num">1255</td><td class="num">917</td><td class="num">4</td><td class="num">5.16</td></tr>
+    <tr><td>WAKA</td><td class="num">828</td><td class="num">73</td><td class="num">—</td><td class="num">—</td><td class="num">4</td><td class="num">1157.13</td></tr>
+    <tr><td>ARF</td><td class="num">1431</td><td class="num">32</td><td class="num">6863</td><td class="num">—</td><td class="num">2</td><td class="num">406.97</td></tr>
+    <tr><td>ARF</td><td class="num">1647</td><td class="num">32</td><td class="num">6718</td><td class="num">—</td><td class="num">5</td><td class="num">&gt;10 h (timeout)</td></tr>
+    <tr><td>MOTION</td><td class="num">1250</td><td class="num">155</td><td class="num">—</td><td class="num">—</td><td class="num">5</td><td class="num">&gt;10 h (timeout)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>What the table shows: keys of 32 to 155 bits are recovered on designs of up to about 14K combinational and 3K sequential cells, usually in minutes, but <b>three of the nine cases time out</b> at a 10-hour limit (RTLQ, p.5). The paper is honest about this: it argues that a timeout probably means no further DIP exists, and shows that negating the formula makes Z3 return the correct key in all five timeout instances (RTLQ, p.6). Read that as the authors' interpretation, supported by an experiment — not as a proof that a timeout always means termination.</p>
+
+<div class="box bad">
+  <span class="label">Contested claim · key size</span>
+  <p>The paper's conclusion states that the red team unlocked designs with “up to 3K sequential cells and 195 key bits” (RTLQ, p.6). Table I on p.5 tops out at <b>155 key bits</b>, and the methodology section on the same page says “key sizes of up to 155 bits”. The two numbers cannot both be right for the same experiment.</p>
+  <p><b>What I consider correct:</b> 155 bits, because it is stated twice — once in the methodology and once in the maximum of the reported table — while 195 appears once, in the conclusion. <b>Corrected statement:</b> “the attack recovered keys of up to 155 bits on designs of up to about 3K sequential cells (RTLQ, p.5).” This is a reporting inconsistency, not a methodological error, but it is exactly the kind of number you must check before quoting a paper in your own work.</p>
+</div>
+
+<h2 id="limits">Stated limitations</h2>
+<p>Two are named explicitly, and both are worth remembering as research openings: the RTL→FSMD module does not yet extract arrays from Block RAM, and functions in the input C code are inlined before RTL generation; the authors say they will add both, which will also let them experiment on larger designs (RTLQ, p.6). Their future work adds two directions: use the attack's insights to strengthen RTL locking (non-linear equations are harder to solve), and scale to larger designs (RTLQ, p.6).</p>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m07"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>RTLQ</b> — “Is Register Transfer Level Locking Secure?” (red team: Karfa, Chouksey; blue team: Pilato, Garg, Karri). Pages used: p.1 (SMT attack, DIPs, TAO, advantages over gate-level attacks, the key as an additional input); p.2 (TAO: constant, branch and datapath locking; the attack model; the oracle); p.4 (Algorithm 1; the DIP formula; termination argument; the worked example with k₁ = 5, k₂ = 3, c₁ = False; KLEE and SSA; Z3); p.5 (Table I: LOC, key bits, cell counts, iterations, time, RAM; “up to 155 bits”; “up to 14K combinational cells and 3K sequential cells”; 10-hour timeout); p.6 (timeouts and the negation experiment; limitations: Block RAM arrays, inlined functions; conclusions and future work, including the 195-bit statement).</li>
+    <li><b>GAUR</b>, p.3 (key sizes: 32-bit constant keys, 1-bit branch and operation keys; the same TAO benchmarks WAKA, ARF, MOTION; SMT baseline times), p.1 (SMT-based attack as baseline).</li>
+    <li>External: P. Subramanyan, S. Ray, S. Malik, “Evaluating the Security of Logic Encryption Algorithms”, HOST 2015 — <a href="https://doi.org/10.1109/HST.2015.7140252">doi.org/10.1109/HST.2015.7140252</a>, preprint <a href="https://cse.iitk.ac.in/users/spramod/papers/host15.pdf">cse.iitk.ac.in/users/spramod/papers/host15.pdf</a> (the original SAT-based DIP attack; 418 of 441 encrypted circuits decrypted within 10 hours; equivalence classes of keys).</li>
+    <li>External: L. de Moura and N. Bjørner, “Z3: An Efficient SMT Solver”, TACAS 2008 — <a href="https://doi.org/10.1007/978-3-540-78800-3_24">doi.org/10.1007/978-3-540-78800-3_24</a>.</li>
+    <li>External: H. M. Kamali et al., “Advances in Logic Locking: Past, Present, and Prospects”, IACR ePrint 2022/260 — <a href="https://eprint.iacr.org/2022/260">eprint.iacr.org/2022/260</a> (high-level locking leaks information and is vulnerable to SMT attacks, as this module demonstrates).</li>
+  </ol>
+  <p class="small">The iteration counts and times quoted are from Table I as printed; the “79×” comparison in Derivation 7.1 is my arithmetic on two rows of that table.</p>
+</div>
+<nav class="pager" aria-label="Module navigation">
+<a class="prev" href="m06-threat-landscape.html"><span>Previous</span>← M06 The hardware-security threat landscape</a><a class="next" href="m08-genetic-attack.html"><span>Next</span>M08 Search-based attacks: the genetic algorithm →</a>
+</nav>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="../sources.html">All sources</a>.</p></p>
+</footer>
+<script src="../assets/js/stepper.js"></script>
+<script src="../assets/js/widgets.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/quiz/m07.js"></script>
+<script>window.addEventListener("DOMContentLoaded",function(){if(window.SiteQuiz)window.SiteQuiz.init();});</script>
+</body>
+</html>

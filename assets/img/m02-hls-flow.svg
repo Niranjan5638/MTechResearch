@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" width="720" height="320" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid meet">
+<title id="t">High-level synthesis flow with the five stages</title>
+<desc id="d">Five boxes left to right: C specification, data-flow graph, scheduling, allocation and binding, datapath and controller. Dashed callouts show where locking, register-sharing verification, watermarking and reverse engineering apply.</desc>
+<rect x="0" y="0" width="720" height="320" fill="#ffffff"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<style>line{marker-end:url(#ah)}</style>
+
+<text x="20" y="24" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">The high-level synthesis flow, and where each paper intervenes</text>
+<rect x="20" y="90" width="118" height="64" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="79.0" y="117.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">C / C++</text>
+<text x="79.0" y="135.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#131a22">specification</text>
+<line x1="138" y1="122" x2="158" y2="122" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="158" y="90" width="118" height="64" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="217.0" y="117.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">Data-flow</text>
+<text x="217.0" y="135.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#131a22">graph (DFG)</text>
+<line x1="276" y1="122" x2="296" y2="122" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="296" y="90" width="118" height="64" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="355.0" y="117.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">Scheduling</text>
+<text x="355.0" y="135.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#131a22">→ control steps</text>
+<line x1="414" y1="122" x2="434" y2="122" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="434" y="90" width="118" height="64" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="493.0" y="117.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">Allocation +</text>
+<text x="493.0" y="135.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#131a22">binding</text>
+<line x1="552" y1="122" x2="572" y2="122" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="572" y="90" width="118" height="64" rx="8" fill="#e6f4ea" stroke="#1c6b3a" stroke-width="1.6"/>
+<text x="631.0" y="117.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">Datapath +</text>
+<text x="631.0" y="135.7" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#131a22">controller (RTL)</text>
+<rect x="300" y="190" width="110" height="46" rx="6" fill="#f3eefb" stroke="#6b3fa0" stroke-width="1.2"/>
+<text x="355" y="210" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">lock here:</text>
+<text x="355" y="224" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">TAO (m07)</text>
+<line x1="355" y1="154" x2="355" y2="190" stroke="#6b3fa0" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+<rect x="438" y="190" width="110" height="46" rx="6" fill="#f3eefb" stroke="#6b3fa0" stroke-width="1.2"/>
+<text x="493" y="210" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">verify register</text>
+<text x="493" y="224" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">sharing (m04)</text>
+<line x1="493" y1="154" x2="493" y2="190" stroke="#6b3fa0" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+<rect x="438" y="190" width="110" height="46" rx="6" fill="#f3eefb" stroke="#6b3fa0" stroke-width="1.2"/>
+<text x="493" y="210" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">insert watermark</text>
+<text x="493" y="224" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">(m06, m11)</text>
+<line x1="493" y1="154" x2="493" y2="190" stroke="#6b3fa0" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+<rect x="576" y="190" width="110" height="46" rx="6" fill="#f3eefb" stroke="#6b3fa0" stroke-width="1.2"/>
+<text x="631" y="210" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">reverse-engineer</text>
+<text x="631" y="224" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6b3fa0">back to C (m05)</text>
+<line x1="631" y1="154" x2="631" y2="190" stroke="#6b3fa0" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+<text x="360" y="275" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">Every later module in this course sits on one of these five boxes.</text>
+<text x="360" y="295" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">That is why the modules are ordered this way.</text>
+</svg>

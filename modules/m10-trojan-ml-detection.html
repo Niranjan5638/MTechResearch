@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M10 · Hardware Trojans in HLS and machine-learning detection — IC Verify &amp; Secure</title>
+<meta name="description" content="Six HLS Trojan classes, 21 hand-written RTL features, a decision tree, and the Gini and cross-validation arithmetic behind its 0.95 accuracy.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="../index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="../index.html">Home</a>
+    <a href="../index.html#modules" aria-current="page">Modules</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../sources.html">Sources</a>
+    <a href="../reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#trojans">Six Trojan classes, three insertion stages</a></li>
+      <li><a href="#features">21 hand-written features</a></li>
+      <li><a href="#math">The mathematics: Gini, entropy, and a split you can check</a></li>
+      <li><a href="#metrics">Metrics: what 0.95 accuracy actually tells you</a></li>
+      <li><a href="#cv">Cross-validation, and what the reported numbers are</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#citations">Citations for this module</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">Module 10 · Machine learning for security</p>
+<h1>Hardware Trojans in HLS and machine-learning detection</h1>
+<p class="lede">This is the module where your Python and scikit-learn background pays off — but the lesson is about features and metrics, not about classifiers. Six Trojan classes, 21 hand-written RTL features, one decision tree, and a reported accuracy that you should learn to interrogate.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 60 minutes</li>
+  <li><b>Prerequisites</b> Modules 02, 06; basic ML (train/test split, cross-validation)</li>
+  <li><b>Sources</b> HTD p.1–4 (all five pages; p.5 is references)</li>
+  <li><b>You will</b> compute a Gini gain and read a confusion matrix</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>name the six HLS Trojan classes and the synthesis stage each is inserted at;</li>
+    <li>explain what a hand-written RTL feature is, with three concrete examples from the paper;</li>
+    <li>derive the Gini impurity and information gain, and choose a split by hand;</li>
+    <li>define precision, recall, F1 and accuracy from a confusion matrix, and say why accuracy alone can mislead;</li>
+    <li>explain k-fold cross-validation and what the paper's 0.95 figure does and does not establish.</li>
+  </ol>
+</div>
+
+<h2 id="trojans">Six Trojan classes, three insertion stages</h2>
+<p>An HLS framework is a program, and a compromised framework can inject a Trojan during any of its steps. The paper's Table I maps each Trojan class to the stage where it is inserted and the mechanism that triggers it (HTD, p.2). The six classes:</p>
+<div class="table-wrap">
+<table>
+  <caption>Table 10.1 — the six HLS Trojan classes (HTD, p.1–2), and the feature that exposes each one (HTD, p.3).</caption>
+  <thead><tr><th>Class</th><th>What it does</th><th>Trigger</th><th>Feature that exposes it</th></tr></thead>
+  <tbody>
+    <tr><td><b>PD-HT</b> (performance degradation)</td><td>Slows the design down</td><td>Rare condition</td><td>Structural features of the RTL</td></tr>
+    <tr><td><b>DoS-HT</b> (denial of service)</td><td>Makes the IP non-operational</td><td>Comparator / time-side buffer / MUX feeding another MUX</td><td>comparator; TSB; MUX output feeding another MUX</td></tr>
+    <tr><td><b>BE-HT</b> (battery exhaustion)</td><td>Burns power by reusing idle functional units</td><td>Up-counter after a set number of executions</td><td>up-counter</td></tr>
+    <tr><td><b>DA-HT</b> (downgrade attack)</td><td>Reduces the number of crypto rounds</td><td>Input sequence detector</td><td>comparator</td></tr>
+    <tr><td><b>F-HT</b> (functional)</td><td>Changes the computational output</td><td>FSM counter / external signal</td><td>a third input port on a functional unit</td></tr>
+    <tr><td><b>TB-HT</b> (time bomb)</td><td>Fails after a time or count condition</td><td>Time/count condition</td><td>counter and control structure</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Two things make these hard to catch by testing. First, most of them do not change the function at all until triggered — the paper notes that PD-HT, DoS-HT, BE-HT, TB-HT and DA-HT do not affect functionality, and F-HT affects it only under a specific condition (HTD, p.4). Second, C-to-RTL equivalence checking is not a solution either, because the C code is itself the infected input (HTD, p.2).</p>
+
+<h2 id="features">21 hand-written features</h2>
+<p>The detector does not look at waveforms. It parses the RTL and counts structural things. The paper's feature-extraction pseudocode walks the RTL (VHDL, in their implementation) and accumulates counts and flags such as: does a comparator exist; is there a time-side buffer; does a multiplexer output feed another multiplexer's input; is there an up-counter; does a functional unit have a third input port (HTD, p.3, Fig. 2).</p>
+<p>For each benchmark they extract <b>21 features</b> from the Trojan-infected versions (six infected variants, I1–I6) and from the Trojan-free version (NI), with the label column holding 1–6 for the Trojan classes and 0 for NI (HTD, p.3). This is a supervised classification problem: 21 numbers in, one of seven labels out.</p>
+<figure>
+  <img src="../assets/img/m10-tree.svg" alt="A decision tree asking whether a comparator exists, then whether a multiplexer feeds another multiplexer or an up-counter exists, ending in Trojan or no-Trojan leaves." width="720" height="360">
+  <figcaption><b>Figure 10.1 — the classifier, as a picture.</b> Each internal node asks one yes/no question about one feature; each leaf answers “Trojan” or “no Trojan”. A decision tree is exactly this, learned from data instead of drawn by hand.</figcaption>
+</figure>
+<p>Why a decision tree rather than a neural network? The paper gives three reasons: trees do the feature selection themselves and report which variables matter; they handle non-linear problems; and they do not need feature scaling, which simplifies the flow (HTD, p.1). All three are true of trees, and the third is the practical one when your features mix counts (large integers) with flags (0/1).</p>
+
+<h2 id="math">The mathematics: Gini, entropy, and a split you can check</h2>
+<div class="box math">
+  <span class="label">Derivation 10.1 — impurity, information gain, and one split by hand</span>
+  <p><b>Symbols.</b> A node holds a set S of samples with class labels. Let p<sub>c</sub> be the fraction of samples of class c in S.</p>
+  <p><b>Step 1 — Gini impurity.</b></p>
+  <p class="eq">G(S) = 1 − Σ<sub>c</sub> p<sub>c</sub>² <span class="num">(10.1)</span></p>
+  <p><span class="why">Why this form: Σ p<sub>c</sub>² is the probability that two independently drawn samples from S have the same label. One minus that is the probability they differ — i.e. how “mixed” the node is. A pure node has G = 0.</span></p>
+  <p><b>Step 2 — entropy, the other standard impurity.</b></p>
+  <p class="eq">H(S) = − Σ<sub>c</sub> p<sub>c</sub> log₂ p<sub>c</sub> <span class="num">(10.2)</span></p>
+  <p>measured in bits, and 0 for a pure node. <span class="why">Why a logarithm: H is the expected number of yes/no questions needed to identify the label, which is exactly what a tree spends.</span></p>
+  <p><b>Step 3 — the gain of a split.</b> If a test sends S into children S<sub>1</sub>, S<sub>2</sub> with sizes n<sub>1</sub>, n<sub>2</sub>,</p>
+  <p class="eq">Gain = I(S) − (n₁/n)·I(S₁) − (n₂/n)·I(S₂) <span class="num">(10.3)</span></p>
+  <p>where I is either impurity. <span class="why">Why weight by size: a child with one sample is pure by accident, and should not be allowed to claim the whole gain.</span></p>
+  <p><b>Step 4 — the worked example</b> (the same eight designs as the interactive widget): f1 = “a comparator exists”, f2 = “a multiplexer feeds another multiplexer”; labels: four Trojan (1) and four clean (0).</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Split</th><th>children</th><th class="num">Gini of children</th><th class="num">weighted Gini</th><th class="num">gain</th></tr></thead>
+    <tbody>
+      <tr><td>parent</td><td>4 Trojan, 4 clean</td><td class="num">0.500</td><td class="num">—</td><td class="num">—</td></tr>
+      <tr><td>f1</td><td>{4 Trojan} and {4 clean}</td><td class="num">0 and 0</td><td class="num">0.000</td><td class="num">0.500</td></tr>
+      <tr><td>f2</td><td>{2 Trojan, 2 clean} and {2 Trojan, 2 clean}</td><td class="num">0.5 and 0.5</td><td class="num">0.500</td><td class="num">0.000</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The tree picks f1, because it removes all the impurity. The same calculation in bits: H(parent) = 1, and after splitting on f1 both children have H = 0, so the gain is 1 bit — the maximum possible for a binary label.</p>
+</div>
+
+<div class="widget" data-widget="gini">
+  <p class="wtitle">Interactive · choose the split</p>
+</div>
+
+<h2 id="metrics">Metrics: what 0.95 accuracy actually tells you</h2>
+<p>Four numbers come out of a confusion matrix for a two-class problem: TP (Trojan, called Trojan), FP (clean, called Trojan), FN (Trojan, called clean), TN (clean, called clean).</p>
+<div class="box math">
+  <span class="label">Derivation 10.2 — precision, recall, F1, accuracy, and why they disagree</span>
+  <p class="eq">accuracy = (TP + TN) / (TP + FP + FN + TN) <span class="num">(10.4)</span></p>
+  <p class="eq">precision = TP / (TP + FP),&nbsp;&nbsp; recall = TP / (TP + FN) <span class="num">(10.5)</span></p>
+  <p class="eq">F1 = 2 · precision · recall / (precision + recall) <span class="num">(10.6)</span></p>
+  <p><b>Worked example.</b> 20 designs, of which 4 are Trojan-infected. The detector flags 5 designs, and 3 of those really are Trojan.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th class="num">called Trojan</th><th class="num">called clean</th></tr></thead>
+    <tbody>
+      <tr><td><b>actually Trojan (4)</b></td><td class="num">TP = 3</td><td class="num">FN = 1</td></tr>
+      <tr><td><b>actually clean (16)</b></td><td class="num">FP = 2</td><td class="num">TN = 14</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>accuracy = 17/20 = <b>0.85</b>; precision = 3/5 = <b>0.60</b>; recall = 3/4 = <b>0.75</b>; F1 = 2(0.6)(0.75)/(1.35) = <b>0.667</b>.</p>
+  <p><span class="why">Why accuracy alone misleads: if only 1 design in 100 were Trojan, a detector that always says “clean” would score 0.99 accuracy and catch nothing. Precision and recall are the numbers that describe a detector; accuracy describes a dataset.</span></p>
+  <p><b>And “zero false positives”</b> is a claim about FP only. It is compatible with a low recall — the detector could be missing Trojans and still have FP = 0. That is why the two claims in the paper's abstract must be read together with the tables.</p>
+</div>
+
+<h2 id="cv">Cross-validation, and what the reported numbers are</h2>
+<p>The paper splits 80:20 for training and testing, and repeats the evaluation with K-fold cross-validation for K = 5, 6, 7 and 8 (HTD, p.4). In K-fold cross-validation the data is cut into K parts; each part is held out once as the test set while the other K−1 train the model; the K results are averaged. It is the standard way to get an accuracy estimate that does not depend on one lucky split.</p>
+<p>Reported: average accuracy 0.95 or 0.96 for the specific Trojans considered; feature-extraction runtime about 19 ms; testing time about 789 ms (HTD, p.4). The authors also state that the recall values for different Trojan classes remain similar, and that they intend to handle potential bias in future work (HTD, p.4).</p>
+
+<div class="box bad">
+  <span class="label">Claim that the paper's own tables do not support</span>
+  <p>The abstract states that the method achieves “high detection accuracy with <b>zero false positives</b> for specific Trojans considered here” (HTD, p.1). The results section reports averaged accuracy, precision and recall across K-fold runs, and states the average accuracy is 0.95 or 0.96 (HTD, p.4, Table IV). A per-class false-positive count is not reported in the text I can see.</p>
+  <p><b>Status: unverified from the paper's tables.</b> An accuracy below 1.00 means some samples were misclassified; those errors could in principle all be false negatives, which would be consistent with “zero false positives” — so the abstract's claim is not contradicted, it is simply not evidenced by the reported numbers. <b>What you should write if you cite this paper:</b> “average accuracy 0.95–0.96 over K-fold cross-validation (HTD, p.4); the abstract also claims zero false positives, which is not shown in the reported aggregate metrics.” That distinction is exactly what a reviewer will ask about.</p>
+</div>
+
+<div class="box warn">
+  <span class="label">The bias question, in your own words</span>
+  <p>Seven classes, 21 features, and a database built from a fixed set of benchmarks with Trojans inserted by one tool: the model can learn the benchmark family rather than the Trojan. The authors name this — they “intend to handle potential bias in our technique in one of our future works” (HTD, p.4). A useful exercise: ask which features would survive if you trained on one benchmark family and tested on another. That is a cross-family generalisation experiment, and it is the kind of thing you could actually run in your first year.</p>
+</div>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m10"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>HTD</b> — “HLS Trojan Detection Using Machine Learning Technique” (Anshul, Sengupta), <i>IEEE Embedded Systems Letters</i> 18(3), 2026. Pages used: p.1 (abstract: decision-tree classifier, zero false positives claim; motivation for a decision tree: feature selection, non-linearity, no scaling; the six Trojan classes; feature extraction contribution); p.2 (Table I: Trojan classes with HLS insertion stages, triggers and payloads; Trojans activate only under a rare condition; C-to-RTL equivalence checking requires the infected C code); p.3 (per-class features: comparator, TSB, MUX feeding MUX, up-counter, third FU input; the database of 21 features per benchmark with labels 1–6 and 0 for NI; feature-extraction pseudocode); p.4 (Table II comparison with prior detection approaches; Table III detection status and time; feature-extraction runtime ≈19 ms, testing ≈789 ms; 80:20 split; K-fold with K = 5,6,7,8; average accuracy 0.95–0.96; recall similar across classes; conclusion and future work on bias).</li>
+    <li>External: scikit-learn documentation, “Decision Trees” — <a href="https://scikit-learn.org/stable/modules/tree.html">scikit-learn.org/stable/modules/tree.html</a> (Gini impurity and entropy as split criteria; the weighting of child impurity by node size).</li>
+    <li>External: M. Tehranipoor and F. Koushanfar, “A Survey of Hardware Trojan Taxonomy and Detection”, <i>IEEE Design &amp; Test of Computers</i> 27(1), 2010 — <a href="https://doi.org/10.1109/MDT.2010.7">doi.org/10.1109/MDT.2010.7</a> (Trojans are typically inactive until a specific condition; test sets for manufacturing faults cannot guarantee detection).</li>
+  </ol>
+  <p class="small">The Gini table and the confusion-matrix example are my own arithmetic, built to make the definitions concrete; the numbers in Table 10.1 are paraphrased from the paper's Table I.</p>
+</div>
+<nav class="pager" aria-label="Module navigation">
+<a class="prev" href="m09-scan-taint-tvla.html"><span>Previous</span>← M09 Scan chains, taint analysis, bubble pushing and TVLA</a><a class="next" href="m11-cnn-watermarking.html"><span>Next</span>M11 Convolutional networks and CNN-IP watermarking →</a>
+</nav>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="../sources.html">All sources</a>.</p></p>
+</footer>
+<script src="../assets/js/stepper.js"></script>
+<script src="../assets/js/widgets.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/quiz/m10.js"></script>
+<script>window.addEventListener("DOMContentLoaded",function(){if(window.SiteQuiz)window.SiteQuiz.init();});</script>
+</body>
+</html>

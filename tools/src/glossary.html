@@ -1,0 +1,288 @@
+<title>Glossary</title>
+<p class="kicker">Reference</p>
+<h1>Glossary</h1>
+<p class="lede">Every technical term used in this course, defined once and linked to the module that introduces it. Terms are defined at first use inside each module; this page is the collected version, and it grows with the curriculum.</p>
+
+<h2 id="a">A</h2>
+<dl class="gloss">
+  <dt>ALAP (as late as possible)</dt>
+  <dd>A scheduling rule that places each operation in the latest control step that still meets the latency target. Together with ASAP it gives an operation's mobility. <span class="where">Module 02.</span></dd>
+  <dt>Allocation</dt>
+  <dd>The HLS task that decides how many functional units, registers and multiplexers to build. <span class="where">Module 02.</span></dd>
+  <dt>ASAP (as soon as possible)</dt>
+  <dd>A scheduling rule that places each operation in the earliest legal control step; with unlimited resources its length is the critical path. <span class="where">Module 02.</span></dd>
+  <dt>Assertion</dt>
+  <dd>A statement in the design or testbench that a property must hold, checked by simulation or by a formal tool. In SystemVerilog these are SVAs. <span class="where">Modules 03, 13.</span></dd>
+  <dt>Attention (self-attention)</dt>
+  <dd>The layer operation that lets every position in a sequence take a weighted average of the others' vectors, with weights from a scaled dot product of queries and keys. <span class="where">Module 13.</span></dd>
+</dl>
+
+<h2 id="b">B</h2>
+<dl class="gloss">
+  <dt>BDD / ROBDD</dt>
+  <dd>Binary decision diagram: a decision graph over Boolean variables with 0/1 leaves. Reduced and ordered (ROBDD) it is a canonical form, so two functions are equal exactly when their diagrams are identical. <span class="where">Module 03.</span></dd>
+  <dt>Binding</dt>
+  <dd>Also called resource sharing: assigning each variable to a storage unit, each operation to a functional unit, and each transfer to an interconnection unit. <span class="where">Modules 02, 04.</span></dd>
+  <dt>Bit</dt>
+  <dd>One binary digit, 0 or 1; physically a voltage range. <span class="where">Module 01.</span></dd>
+  <dt>Boolean algebra</dt>
+  <dd>Algebra over {0,1} with AND, OR and NOT, fully specified by truth tables. <span class="where">Module 01.</span></dd>
+  <dt>Bubble pushing</dt>
+  <dd>Moving an inverter through a logic element and adjusting the element instead; used as a security measure by pushing an even number of inverters through a sensitive register's fan-out, corrupting stored values without changing the function. <span class="where">Module 09.</span></dd>
+</dl>
+
+<h2 id="c">C</h2>
+<dl class="gloss">
+  <dt>CDFG</dt>
+  <dd>Control/data-flow graph: a data-flow graph that also keeps control flow (branches, loops). <span class="where">Module 02.</span></dd>
+  <dt>Clause</dt>
+  <dd>An OR of literals; false on exactly one assignment, so it can be read as a forbidden pattern. <span class="where">Module 03.</span></dd>
+  <dt>Clock</dt>
+  <dd>The square wave that drives flip-flops; on each active edge a flip-flop samples its input and holds it. <span class="where">Module 01.</span></dd>
+  <dt>CNF (conjunctive normal form)</dt>
+  <dd>An AND of clauses. 3-CNF restricts each clause to at most three literals. <span class="where">Module 03.</span></dd>
+  <dt>Combinational circuit</dt>
+  <dd>A circuit whose output depends only on its present inputs, with no stored state. <span class="where">Module 01.</span></dd>
+  <dt>Computation (of an FSMD)</dt>
+  <dd>A finite walk from the reset state back to the reset state with no intermediate visit to the reset state — one full run of the design. <span class="where">Module 04.</span></dd>
+  <dt>Cone of influence (COI)</dt>
+  <dd>The set of elements whose values can affect a given signal; used in SRIL to decide how many bubbles to push. <span class="where">Module 09.</span></dd>
+  <dt>Controller</dt>
+  <dd>The part of an RTL design that sequences the datapath: which multiplexer inputs are selected in which control step. <span class="where">Modules 01, 02.</span></dd>
+  <dt>Convolution (in a CNN)</dt>
+  <dd>The dot product of a kernel with a receptive field of the input, repeated at every position to produce a feature map. <span class="where">Module 11.</span></dd>
+  <dt>Cross-validation (k-fold)</dt>
+  <dd>Cutting the data into k parts and holding each out once as a test set, then averaging; a way to avoid an accuracy estimate that depends on one lucky split. <span class="where">Module 10.</span></dd>
+  <dt>Cut-point</dt>
+  <dd>A state where paths are split for equivalence checking: the reset state, and any state from which control flow diverges. <span class="where">Module 04.</span></dd>
+  <dt>CWE</dt>
+  <dd>Common Weakness Enumeration: a catalogue of weakness classes; used as the vocabulary for naming a hardware vulnerability. <span class="where">Module 13.</span></dd>
+</dl>
+
+<h2 id="d">D</h2>
+<dl class="gloss">
+  <dt>Daikon</dt>
+  <dd>A dynamic invariant detector: it runs a program, observes values at chosen points, and reports properties that held in every observed execution (“likely invariants”). <span class="where">Module 05.</span></dd>
+  <dt>Datapath</dt>
+  <dd>The part of an RTL design that moves and computes values: functional units, registers, multiplexers. <span class="where">Module 02.</span></dd>
+  <dt>Design for test (DFT)</dt>
+  <dd>Design changes that make a chip testable, most commonly by chaining every flip-flop into a scan chain. <span class="where">Modules 01, 09.</span></dd>
+  <dt>Design space exploration (DSE)</dt>
+  <dd>The search over allocations and schedules for the design point that best meets area, latency and power constraints. <span class="where">Module 02.</span></dd>
+  <dt>DFG (data-flow graph)</dt>
+  <dd>Nodes are operations, edges are values flowing between them; control flow is discarded. <span class="where">Module 02.</span></dd>
+  <dt>DIP (distinguishing input pattern)</dt>
+  <dd>An input on which two candidate keys produce different outputs, so the real chip's output rules one of them out. <span class="where">Module 07.</span></dd>
+  <dt>DPLL</dt>
+  <dd>The classical SAT procedure: unit propagation, pure literal elimination, branching and backtracking. <span class="where">Module 03.</span></dd>
+</dl>
+
+<h2 id="e">E</h2>
+<dl class="gloss">
+  <dt>Edge (of a graph)</dt>
+  <dd>A relation between two nodes; in a netlist, a wire. <span class="where">Modules 02, 12.</span></dd>
+  <dt>Elitism</dt>
+  <dd>In a genetic algorithm, keeping the fittest individuals unchanged into the next generation; it makes the best error non-increasing. <span class="where">Module 08.</span></dd>
+  <dt>Embedding (node)</dt>
+  <dd>A low-dimensional vector summarising a node's features and its position in the graph. <span class="where">Module 12.</span></dd>
+  <dt>Entropy (information)</dt>
+  <dd>H = −Σ p log₂ p, the expected number of yes/no questions needed to identify a label; a decision-tree split criterion. <span class="where">Module 10.</span></dd>
+  <dt>Equivalence class (of keys)</dt>
+  <dd>A set of keys that produce identical outputs on every input; an attack cannot separate members of one class, and does not need to. <span class="where">Module 07.</span></dd>
+</dl>
+
+<h2 id="f">F</h2>
+<dl class="gloss">
+  <dt>Feature (machine learning)</dt>
+  <dd>A number describing an example. In this course, features are usually counted or flagged structural properties of an RTL design. <span class="where">Module 10.</span></dd>
+  <dt>Feature map</dt>
+  <dd>The output of one kernel convolved over the whole input. <span class="where">Module 11.</span></dd>
+  <dt>Fingerprinting</dt>
+  <dd>Embedding a per-buyer mark so that a leaked copy identifies who leaked it, as opposed to a watermark, which identifies the owner. <span class="where">Module 06.</span></dd>
+  <dt>Finite path cover</dt>
+  <dd>A finite set of paths such that every computation of the FSMD is a concatenation of paths from the set. <span class="where">Module 04.</span></dd>
+  <dt>Fitness (in a genetic algorithm)</dt>
+  <dd>The score being maximised; in GAUR, the inverse of the total error between a candidate key's outputs and the real chip's outputs. <span class="where">Module 08.</span></dd>
+  <dt>Flip-flop</dt>
+  <dd>A one-bit memory element that samples its input on the active clock edge. A register is a row of them. <span class="where">Module 01.</span></dd>
+  <dt>Formal verification</dt>
+  <dd>Proving a property over all inputs and all executions, as opposed to testing it on examples. <span class="where">Modules 03, 04.</span></dd>
+  <dt>FSMD</dt>
+  <dd>Finite state machine with datapath: states, a reset state, inputs, variables, outputs, a next-state function and an update function. <span class="where">Modules 01, 04.</span></dd>
+  <dt>Functional unit (FU)</dt>
+  <dd>A hardware block that performs one kind of operation: an adder, multiplier, comparator, shifter. <span class="where">Module 02.</span></dd>
+</dl>
+
+<h2 id="g">G</h2>
+<dl class="gloss">
+  <dt>Gate</dt>
+  <dd>A small circuit computing a Boolean function of its inputs: AND, OR, NOT, NAND, XOR. <span class="where">Module 01.</span></dd>
+  <dt>Gini impurity</dt>
+  <dd>G = 1 − Σ p<sub>c</sub>², the probability that two randomly drawn samples from a node have different labels; a decision-tree split criterion. <span class="where">Module 10.</span></dd>
+  <dt>Graph</dt>
+  <dd>A set of nodes and a set of edges. A netlist and a CDFG are both graphs. <span class="where">Module 12.</span></dd>
+  <dt>GraphSAGE</dt>
+  <dd>An inductive graph-embedding method that learns aggregator functions over sampled neighbourhoods, so unseen nodes can be embedded without retraining. <span class="where">Module 12.</span></dd>
+</dl>
+
+<h2 id="h">H</h2>
+<dl class="gloss">
+  <dt>Hardware Trojan</dt>
+  <dd>A malicious circuit inserted during design or fabrication that stays inactive until a trigger condition, then leaks data, degrades performance or disables the chip. <span class="where">Modules 06, 10.</span></dd>
+  <dt>HLS (high-level synthesis)</dt>
+  <dd>Translating a behavioural description (C/C++) into RTL through scheduling, allocation and binding. <span class="where">Module 02.</span></dd>
+</dl>
+
+<h2 id="i">I</h2>
+<dl class="gloss">
+  <dt>Inductive (learning)</dt>
+  <dd>Learning a function that generalises to nodes or graphs not seen in training, as opposed to transductive learning, which optimises one vector per node in a fixed graph. <span class="where">Module 12.</span></dd>
+  <dt>Information gain</dt>
+  <dd>The impurity of a parent node minus the size-weighted impurity of its children; the quantity a decision tree maximises at each split. <span class="where">Module 10.</span></dd>
+  <dt>Invariant (likely)</dt>
+  <dd>A property that held at a program point in every observed execution; “likely” because observation is not proof. <span class="where">Module 05.</span></dd>
+</dl>
+
+<h2 id="k">K</h2>
+<dl class="gloss">
+  <dt>Kernel (filter)</dt>
+  <dd>A small matrix of weights convolved with the input; a feature extractor in a CNN. <span class="where">Module 11.</span></dd>
+  <dt>Key-gate</dt>
+  <dd>A gate inserted by logic locking whose behaviour depends on a key bit, so a wrong key produces wrong behaviour. <span class="where">Modules 06, 07.</span></dd>
+</dl>
+
+<h2 id="l">L</h2>
+<dl class="gloss">
+  <dt>Literal</dt>
+  <dd>A variable or its negation, e.g. x or ¬x. <span class="where">Module 03.</span></dd>
+  <dt>Liveness</dt>
+  <dd>A variable is live from the step in which it is produced to the last step in which it is read; non-overlapping live ranges may share a register. <span class="where">Module 02.</span></dd>
+  <dt>Logic locking</dt>
+  <dd>Functional obfuscation: adding key-gates so the design works only with the correct key. <span class="where">Modules 06, 07, 08.</span></dd>
+  <dt>LSTM</dt>
+  <dd>Long short-term memory, a sequential recurrent layer; used in GraphSAGE as an aggregator applied to a random permutation of the neighbours. <span class="where">Module 12.</span></dd>
+</dl>
+
+<h2 id="m">M</h2>
+<dl class="gloss">
+  <dt>Message passing</dt>
+  <dd>The general graph-neural-network pattern: each node aggregates messages from its neighbours, then updates its own state. <span class="where">Module 12.</span></dd>
+  <dt>Multiplexer (MUX)</dt>
+  <dd>A selector: it passes one of several inputs to its output, chosen by a control signal. The control signal is what binding decides. <span class="where">Modules 02, 07.</span></dd>
+</dl>
+
+<h2 id="n">N</h2>
+<dl class="gloss">
+  <dt>Netlist</dt>
+  <dd>A flat list of gate or standard-cell instances and the nets (wires) connecting them; the output of logic synthesis. <span class="where">Module 01.</span></dd>
+  <dt>Node (of a graph)</dt>
+  <dd>An entity in a graph; in a netlist a gate, in a CDFG an operation. <span class="where">Module 12.</span></dd>
+  <dt>Non-bijective mapping</dt>
+  <dd>A mapping that is not one-to-one. The variable-to-register map is non-bijective because registers are shared. <span class="where">Modules 01, 04, 05.</span></dd>
+</dl>
+
+<h2 id="o">O</h2>
+<dl class="gloss">
+  <dt>Oracle (in an attack)</dt>
+  <dd>A resource that answers the attacker's queries — typically an activated chip on which any input can be applied and the output observed. <span class="where">Module 07.</span></dd>
+</dl>
+
+<h2 id="p">P</h2>
+<dl class="gloss">
+  <dt>pass@k</dt>
+  <dd>The estimated probability that at least one of k generated samples passes the tests; computed as 1 − C(n−c,k)/C(n,k) from n samples of which c pass. <span class="where">Module 13.</span></dd>
+  <dt>Pc (probability of coincidence)</dt>
+  <dd>In watermarking, the probability that a non-watermarked design carries the mark by chance; lower is stronger. <span class="where">Modules 06, 11.</span></dd>
+  <dt>Permutation invariance</dt>
+  <dd>A function of a set is permutation-invariant if its output does not depend on the order of the elements; required of a graph aggregator. <span class="where">Module 12.</span></dd>
+  <dt>Precision / recall</dt>
+  <dd>Precision = TP/(TP+FP): of the designs flagged, how many were right. Recall = TP/(TP+FN): of the real cases, how many were found. <span class="where">Module 10.</span></dd>
+</dl>
+
+<h2 id="r">R</h2>
+<dl class="gloss">
+  <dt>Receptive field</dt>
+  <dd>The patch of the input that one kernel position sees. <span class="where">Module 11.</span></dd>
+  <dt>Register</dt>
+  <dd>A row of flip-flops storing one word; the storage element an RTL datapath is built from. <span class="where">Module 01.</span></dd>
+  <dt>Register sharing</dt>
+  <dd>Storing several variables in one register when their live ranges do not overlap, to reduce register count. <span class="where">Modules 02, 04.</span></dd>
+  <dt>Reset state</dt>
+  <dd>The distinguished starting state of an FSMD, q₀; always a cut-point. <span class="where">Module 04.</span></dd>
+  <dt>RMSE</dt>
+  <dd>Root mean square error: the square root of the mean of squared differences; used as GAUR's error measure. <span class="where">Module 08.</span></dd>
+  <dt>RTL (register transfer level)</dt>
+  <dd>The abstraction that describes what moves between registers in each control step. <span class="where">Module 01.</span></dd>
+  <dt>RTL-C</dt>
+  <dd>An RTL description rewritten as C in terms of physical registers, used as one half of the reverse-engineering input. <span class="where">Module 05.</span></dd>
+</dl>
+
+<h2 id="s">S</h2>
+<dl class="gloss">
+  <dt>SAT</dt>
+  <dd>The problem of deciding whether a CNF formula has a satisfying assignment; NP-complete. <span class="where">Module 03.</span></dd>
+  <dt>Scan chain</dt>
+  <dd>All flip-flops chained into one shift register for test access; also a side channel, because it exposes register contents. <span class="where">Modules 01, 09.</span></dd>
+  <dt>Scheduling</dt>
+  <dd>Assigning each operation to a control step, respecting dependencies and resource limits. <span class="where">Module 02.</span></dd>
+  <dt>SD-C</dt>
+  <dd>The scheduled C code, in terms of the original variables, recovered by decoding the schedule. <span class="where">Module 05.</span></dd>
+  <dt>Sequential circuit</dt>
+  <dd>A circuit whose output depends on stored state as well as present inputs. <span class="where">Module 01.</span></dd>
+  <dt>Side channel</dt>
+  <dd>An implementation feature that leaks information without changing the intended function: power, timing, electromagnetic emission, scan access. <span class="where">Modules 06, 09.</span></dd>
+  <dt>SMT</dt>
+  <dd>Satisfiability modulo theories: satisfiability where variables may range over integers, bit-vectors, arrays and uninterpreted functions. <span class="where">Module 03.</span></dd>
+  <dt>Softmax</dt>
+  <dd>The function that turns a vector of scores into positive weights summing to 1; used in attention and in classifiers. <span class="where">Modules 10, 13.</span></dd>
+  <dt>Stride</dt>
+  <dd>The step by which a kernel moves across the input. <span class="where">Module 11.</span></dd>
+  <dt>Structural obfuscation</dt>
+  <dd>Changing a design's structure without changing its function, to raise the cost of reverse engineering. <span class="where">Module 06.</span></dd>
+  <dt>SVA</dt>
+  <dd>SystemVerilog assertion: a property written in a form a simulator or formal tool can check. <span class="where">Modules 03, 13.</span></dd>
+  <dt>Synthesis</dt>
+  <dd>Translation downwards in abstraction: C to RTL is high-level synthesis; RTL to gates is logic synthesis. <span class="where">Module 01.</span></dd>
+</dl>
+
+<h2 id="t">T</h2>
+<dl class="gloss">
+  <dt>Taint analysis</dt>
+  <dd>A dataflow analysis that marks values derived from a secret and propagates the mark, so leaky variables can be identified. <span class="where">Module 09.</span></dd>
+  <dt>Tamper tolerance (TT)</dt>
+  <dd>In the CNN-IP paper, ∇<sup>Ω</sup>: the size of the signature space for a signature of Ω digits drawn from ∇ symbols. <span class="where">Module 11.</span></dd>
+  <dt>Testbench</dt>
+  <dd>The code that applies stimulus to a design under simulation and checks the responses. <span class="where">Module 01.</span></dd>
+  <dt>Token</dt>
+  <dd>A sub-word unit of text; the atomic input to a language model. <span class="where">Module 13.</span></dd>
+  <dt>Transductive (learning)</dt>
+  <dd>Learning embeddings for the nodes of one fixed graph, with no mechanism for unseen nodes. <span class="where">Module 12.</span></dd>
+  <dt>Truth table</dt>
+  <dd>The complete specification of a Boolean function: one row per input combination. <span class="where">Module 01.</span></dd>
+  <dt>Tseitin encoding</dt>
+  <dd>Turning a circuit into CNF by giving each gate's output its own variable and adding a constant number of clauses per gate; linear size, equisatisfiable. <span class="where">Module 03.</span></dd>
+  <dt>TVLA</dt>
+  <dd>Test vector leakage assessment: a statistical test comparing power traces from two input sets with Welch's t-test, to decide whether a design leaks. <span class="where">Module 09.</span></dd>
+</dl>
+
+<h2 id="u">U</h2>
+<dl class="gloss">
+  <dt>Unrolling</dt>
+  <dd>Replicating a computation so several instances run in parallel; in the CNN paper, unrolling factor 2 doubles the datapaths. <span class="where">Module 02.</span></dd>
+</dl>
+
+<h2 id="w">W</h2>
+<dl class="gloss">
+  <dt>Watermark</dt>
+  <dd>A signature embedded in a design so that ownership can be proved later. <span class="where">Modules 06, 11.</span></dd>
+  <dt>Weisfeiler–Lehman (WL) test</dt>
+  <dd>A classical graph-isomorphism heuristic based on iterated neighbourhood hashing; GraphSAGE is a continuous approximation of it. <span class="where">Module 12.</span></dd>
+</dl>
+
+<h2 id="z">Z</h2>
+<dl class="gloss">
+  <dt>Z3</dt>
+  <dd>A widely used SMT solver; the engine behind the RTL locking attack in Module 07. <span class="where">Modules 03, 07.</span></dd>
+</dl>
+
+<p class="note">Missing a term? Each module's citation list names the source and page it came from, so the definition can always be traced back.</p>

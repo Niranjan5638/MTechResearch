@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M02 · From C to silicon: the high-level synthesis pipeline — IC Verify &amp; Secure</title>
+<meta name="description" content="Scheduling, allocation and binding: how a C program becomes a datapath plus a controller, and why registers end up shared.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="../index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="../index.html">Home</a>
+    <a href="../index.html#modules" aria-current="page">Modules</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../sources.html">Sources</a>
+    <a href="../reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#what-hls-does">What HLS actually does</a></li>
+      <li><a href="#dfg">The data-flow graph</a></li>
+      <li><a href="#scheduling">Scheduling: which cycle does each operation go in?</a></li>
+      <li><a href="#step-schedule">Step-through: scheduling the graph</a></li>
+      <li><a href="#allocation">Allocation, binding, and why registers get shared</a></li>
+      <li><a href="#dse">Design space exploration, unrolling, and the cost of parallelism</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#citations">Citations for this module</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">Module 02 · Foundations</p>
+<h1>From C to silicon: the high-level synthesis pipeline</h1>
+<p class="lede">High-level synthesis (HLS) turns a C program into a datapath plus a controller. Almost every paper in your list intervenes at one of its steps, or attacks its output. This module builds the pipeline and the three words that go with it: scheduling, allocation, binding.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 60 minutes</li>
+  <li><b>Prerequisites</b> Module 01</li>
+  <li><b>Sources</b> CH1 p.16–19; RSV p.1–3; CNN p.9–11; REV p.2</li>
+  <li><b>You will</b> schedule a data-flow graph by hand</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>draw the data-flow graph of a short C function and say what its nodes and edges are;</li>
+    <li>schedule that graph by hand under a resource constraint, and compute its latency in control steps;</li>
+    <li>explain allocation, binding, liveness and register sharing — and why the variable-to-register map is not one-to-one;</li>
+    <li>explain design space exploration and the area-versus-latency trade-off;</li>
+    <li>say what unrolling does, using the convolutional-layer example from the CNN paper.</li>
+  </ol>
+</div>
+
+<h2 id="what-hls-does">What HLS actually does</h2>
+<p>You write C. The tool produces RTL: registers, functional units (adders, multipliers, comparators), multiplexers that route values between them, and a controller that tells the multiplexers which input to pass in each cycle. The chapter your advisor gave you states the generic flow in one paragraph: the process starts from a high-level specification with constraints on area, execution time and power; the behaviour is transformed into a <b>data-flow graph</b>; the design space is explored; the graph is <b>scheduled</b>, which organises operations into time slots; then the datapath block diagram is generated and a controller is built to supply the synchronisation signals; the pair of datapath and control path is the RTL result (CH1, p.16).</p>
+<p>The standard reference describes the same steps with the same names and adds the definitions worth memorising: <i>allocation</i> decides the number and type of resources, <i>scheduling</i> partitions the behaviour into control steps so that the allocated resources can do all the work in each step, and <i>binding</i> (also called resource sharing) assigns each variable to a storage unit, each operation to a functional unit, and each transfer to an interconnection unit (Gajski &amp; Ramachandran 1994).</p>
+
+<figure>
+  <img src="../assets/img/m02-hls-flow.svg" alt="Five-stage high-level synthesis flow from C specification to RTL, with callouts marking where locking, register-sharing verification, watermarking and reverse engineering apply." width="720" height="320">
+  <figcaption><b>Figure 2.1 — the pipeline, with this course's papers pinned to it.</b> TAO locks during scheduling and binding (Module 07); register-sharing verification checks the allocation step (Module 04); the biometric watermark is embedded during register allocation (Module 06 and 11); reverse engineering runs the pipeline backwards (Module 05).</figcaption>
+</figure>
+
+<h2 id="dfg">The data-flow graph</h2>
+<p>A <b>data-flow graph</b> (DFG) has one node per operation and one edge per value that flows from one operation to another. It throws away the order in which you happened to write the C statements and keeps only what <i>must</i> happen before what. Consider:</p>
+<pre><code>void kernel(int a, int b, int c, int d, int e, int f, int *out) {
+    int o1 = a + b;      // o1
+    int o2 = c * d;      // o2
+    int o3 = o1 + e;     // o3   needs o1
+    int o4 = o3 - o2;    // o4   needs o3 and o2
+    *out  = o4 * f;      // o5   needs o4
+}</code></pre>
+<p>Nodes: o1 (+), o2 (×), o3 (+), o4 (−), o5 (×). Edges: o1→o3, o3→o4, o2→o4, o4→o5. Nothing forces o1 before o2: they are independent, and a parallel machine may compute them in the same cycle. That single observation is where all the performance comes from.</p>
+<p>When control flow (if/else, loops) is kept as well, the graph is called a <b>control/data-flow graph</b> (CDFG). HLS tools build one of these; the Trojan-detection paper refers to the benchmarks' CDFGs (HTD, p.3).</p>
+
+<h2 id="scheduling">Scheduling: which cycle does each operation go in?</h2>
+<p>A <b>schedule</b> assigns each operation to a control step (a cycle). Two rules always hold: an operation can only be scheduled after all its predecessors, and the number of operations of a given type in one step cannot exceed the number of functional units of that type.</p>
+<ul>
+  <li><b>ASAP</b> (as soon as possible) puts each operation in the earliest legal step. With unlimited resources it gives the shortest schedule; its length is the <b>critical path</b>, the longest chain of dependent operations.</li>
+  <li><b>ALAP</b> (as late as possible) starts from a fixed final step and pushes operations as late as they can go. ASAP and ALAP together give the <i>mobility</i> of each operation — the range of steps it could occupy.</li>
+  <li><b>LIST scheduling</b> is resource-constrained: keep a priority list of ready operations, and in each step start as many as the resources allow. The CNN paper says explicitly that it chose LIST scheduling because it is resource-constrained and therefore integrates with the design-space exploration module (CNN, p.11).</li>
+</ul>
+
+<h2 id="step-schedule">Step-through: scheduling the graph</h2>
+<p>Two adders, one multiplier, one subtractor. Step through and watch the schedule build up. Buttons or ← / → keys.</p>
+
+<div class="stepper" data-stepper="m02" tabindex="0" role="group" aria-label="Step-through of ASAP scheduling of a five-operation data-flow graph">
+  <div class="stepper-stage">
+    <svg viewBox="0 0 700 300" width="700" height="300" role="img" aria-label="Data-flow graph of five operations scheduled into four control steps">
+      <rect width="700" height="300" fill="#ffffff"/>
+      <!-- graph -->
+      <g font-family="system-ui" font-size="12" text-anchor="middle">
+        <circle cx="80" cy="60" r="30" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/><text x="80" y="65" font-weight="700">o1 +</text>
+        <circle cx="80" cy="200" r="30" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/><text x="80" y="205" font-weight="700">o2 ×</text>
+        <circle cx="220" cy="60" r="30" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/><text x="220" y="65" font-weight="700">o3 +</text>
+        <circle cx="360" cy="130" r="30" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/><text x="360" y="135" font-weight="700">o4 −</text>
+        <circle cx="500" cy="130" r="30" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="2"/><text x="500" y="135" font-weight="700">o5 ×</text>
+      </g>
+      <g stroke="#5c6b7a" stroke-width="2">
+        <line x1="110" y1="60" x2="190" y2="60"/>
+        <line x1="240" y1="85" x2="335" y2="115"/>
+        <line x1="110" y1="190" x2="335" y2="145"/>
+        <line x1="390" y1="130" x2="470" y2="130"/>
+      </g>
+      <!-- schedule grid -->
+      <g font-family="system-ui" font-size="12">
+        <text x="590" y="40" font-weight="700" fill="#131a22">control steps</text>
+        <g data-step="1 2 3 4">
+          <text x="590" y="80" fill="#0b5fa5" font-weight="700">step 1: o1, o2</text>
+        </g>
+        <g data-step="2 3 4">
+          <text x="590" y="110" fill="#0b5fa5" font-weight="700">step 2: o3</text>
+        </g>
+        <g data-step="3 4">
+          <text x="590" y="140" fill="#0b5fa5" font-weight="700">step 3: o4</text>
+        </g>
+        <g data-step="4">
+          <text x="590" y="170" fill="#0b5fa5" font-weight="700">step 4: o5</text>
+        </g>
+      </g>
+      <!-- highlighting rings -->
+      <g fill="none" stroke="#1c6b3a" stroke-width="4">
+        <circle data-step="1 2 3 4" cx="80" cy="60" r="34"/>
+        <circle data-step="1 2 3 4" cx="80" cy="200" r="34"/>
+        <circle data-step="2 3 4" cx="220" cy="60" r="34"/>
+        <circle data-step="3 4" cx="360" cy="130" r="34"/>
+        <circle data-step="4" cx="500" cy="130" r="34"/>
+      </g>
+      <g font-family="system-ui" font-size="12" fill="#5c6b7a">
+        <text x="350" y="270" text-anchor="middle" data-step="4">Latency = 4 control steps. Critical path: o1 → o3 → o4 → o5.</text>
+      </g>
+    </svg>
+  </div>
+  <div class="stepper-controls">
+    <button data-prev type="button">← Previous</button>
+    <span class="stepper-status" aria-live="polite"></span>
+    <button data-next type="button">Next →</button>
+  </div>
+  <p class="stepper-caption"></p>
+  <script type="application/json" class="stepper-steps">[
+    "Step 0: the data-flow graph only. o1 and o2 have no predecessors, so both are ready immediately.",
+    "Step 1: both adders and the multiplier are free, so o1 (an add) and o2 (a multiply) start together. Two operations, one control step.",
+    "Step 2: o3 needs o1, which is now available, and needs one adder. It runs alone in step 2.",
+    "Step 3: o4 needs both o3 and o2, which now both exist. It runs in step 3.",
+    "Step 4: o5 needs o4. It runs in step 4, and the schedule is finished: 4 control steps in total.",
+    "Why 4 and not fewer: the longest chain of dependent operations has 4 nodes, and no schedule can be shorter than its longest chain. That is the critical-path bound."
+  ]</script>
+</div>
+
+<h2 id="allocation">Allocation, binding, and why registers get shared</h2>
+<p><b>Allocation</b> chooses how many adders, multipliers, registers and multiplexers to build. <b>Binding</b> decides which operation uses which unit, and which variable lives in which register. Both are optimisation problems, and the objective is the same: use the fewest resources that still meet the latency target.</p>
+<p>The rule that makes register sharing possible is <b>liveness</b>. A variable is <i>live</i> from the cycle in which it is produced to the last cycle in which it is read. Two variables whose live ranges do not overlap can be stored in the same register, because their values are never needed at the same time. This is exactly the compatible-set / clique-partition view that the HLS literature describes: variables are partitioned into sets that are never alive simultaneously, and each set becomes one register (Gajski &amp; Ramachandran 1994).</p>
+<p>The consequence is stated in the first sentence of the register-sharing paper: the variables of the specification and the temporaries the tool invents are mapped onto datapath registers, the registers are usually shared by several variables, and the mapping is <b>not bijective</b>, because most HLS tools optimise registers (RSV, p.1). Two kinds of optimisation are named: <b>carrier-based</b>, where a register is reused as a carrier for different values, and <b>value-based</b>, where a value is kept in a register across several states (RSV, p.1). Module 04 proves this mapping correct; Module 05 recovers it from the RTL.</p>
+
+<div class="widget" data-widget="liveness">
+  <p class="wtitle">Interactive · liveness decides the register count</p>
+</div>
+
+<div class="box math">
+  <span class="label">Derivation 2.1 — the minimum number of registers from live ranges</span>
+  <p><b>Symbols.</b> Control steps 0…T−1. Variable v has live range [s_v, e_v], inclusive. Let A(t) be the set of variables alive in step t.</p>
+  <p><b>Step 1 — write down when a variable is alive.</b> v ∈ A(t) exactly when s_v ≤ t ≤ e_v. <span class="why">Why: before s_v the value does not exist yet; after e_v it is never read again, so its register may be reused.</span></p>
+  <p><b>Step 2 — two variables can share a register iff their live ranges are disjoint.</b> If they overlapped at some step t, both values would have to exist at t, and one register holds one value. <span class="why">Why one value: a register is a row of flip-flops; it stores one word per cycle.</span></p>
+  <p><b>Step 3 — therefore the number of registers needed is at least max<sub>t</sub> |A(t)|.</b> At the step where the most variables are alive simultaneously, that many distinct values must be held at once.</p>
+  <p><b>Step 4 — compute the example from the widget.</b> Live ranges: a[0,2], b[1,3], c[2,4], d[0,1], e[3,4].</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>step t</th><th>A(t)</th><th class="num">|A(t)|</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>{a, d}</td><td class="num">2</td></tr>
+      <tr><td>1</td><td>{a, b, d}</td><td class="num">3</td></tr>
+      <tr><td>2</td><td>{a, b, c}</td><td class="num">3</td></tr>
+      <tr><td>3</td><td>{b, c, e}</td><td class="num">3</td></tr>
+      <tr><td>4</td><td>{c, e}</td><td class="num">2</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>max<sub>t</sub> |A(t)| = 3, so at least 3 registers are needed, and exactly 3 suffice. One valid assignment: <b>R1</b> holds a during steps 0–2 and then e during steps 3–4 (disjoint); <b>R2</b> holds d during 0–1 and then c during 2–4 (disjoint); <b>R3</b> holds b during 1–3. <span class="why">Why the numbers matter: the register-sharing verification problem exists only because this reuse happens, and the more aggressively the tool reuses a register, the harder the proof in Module 04 becomes.</span></p>
+</div>
+
+<h2 id="dse">Design space exploration, unrolling, and the cost of parallelism</h2>
+<p><b>Design space exploration</b> (DSE) is the search over allocations and schedules for the point that best meets the constraints. The chapter calls it the most important step in HLS, and splits it into exploration of architectures and integrated exploration of scheduling, allocation and binding, noting that exhaustive search over the combined problem is prohibitive (CH1, p.16–17).</p>
+<p><b>Unrolling</b> replicates a computation so that several instances run in parallel. The CNN paper gives a concrete example: three kernels, each unrolled twice (UF = 2), gives six datapaths, and the design computes two output pixels in parallel per kernel (CNN, p.8, p.11). Its resource table shows what that costs — more multiplexers and demultiplexers per datapath after the watermark is embedded (CNN, p.14, Table V) — which is the area side of the trade-off. Module 11 works through that table, including the claim that the scheme adds no design overhead, which the table itself qualifies.</p>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m02"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>CH1</b>, p.16 (generic HLS flow: specification, DFG, design space exploration, scheduling, datapath, controller, RTL); p.16–17 (DSE; exhaustive search of combined scheduling/allocation/module selection is prohibitive).</li>
+    <li><b>RSV</b>, p.1 (variables and temporaries map onto registers; the mapping is not bijective because tools optimise registers; carrier-based and value-based optimisation); p.2–3 (FSMDs of the input and output of the datapath synthesis phase; the mapping function f<sub>rb</sub>).</li>
+    <li><b>CNN</b>, p.8 (K = 3 kernels, UF = 2, six datapaths, 84-bit signature split into six 14-bit parts); p.9 (register allocation table, V0–V34 in R1–R18); p.11 (LIST scheduling chosen because it is resource-constrained and integrates with DSE); p.14, Table V (multiplexer and demultiplexer counts before and after embedding).</li>
+    <li><b>REV</b>, p.2 (an RTL-C abstraction is extracted from the RTL; the schedule is decoded to obtain the scheduled C code).</li>
+    <li>External: Gajski &amp; Ramachandran, “Introduction to high-level synthesis”, <i>IEEE Design &amp; Test of Computers</i> 11(4), 1994, pp. 44–54 — <a href="https://ieeexplore.ieee.org/document/329454/">ieeexplore.ieee.org/document/329454</a> (definitions of allocation, scheduling, binding; variables not alive simultaneously can share a register; compatibility-graph partitioning).</li>
+  </ol>
+</div>
+<nav class="pager" aria-label="Module navigation">
+<a class="prev" href="m01-chips-gates-rtl.html"><span>Previous</span>← M01 Chips, gates and the RTL idea</a><a class="next" href="m03-boolean-sat-smt.html"><span>Next</span>M03 Boolean algebra, CNF, SAT, SMT and BDDs →</a>
+</nav>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="../sources.html">All sources</a>.</p></p>
+</footer>
+<script src="../assets/js/stepper.js"></script>
+<script src="../assets/js/widgets.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/quiz/m02.js"></script>
+<script>window.addEventListener("DOMContentLoaded",function(){if(window.SiteQuiz)window.SiteQuiz.init();});</script>
+</body>
+</html>

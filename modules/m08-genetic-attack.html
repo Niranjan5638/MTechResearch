@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M08 · Search-based attacks: the genetic algorithm — IC Verify &amp; Secure</title>
+<meta name="description" content="Fitness, elitism, mutation, convergence — and why a search attack can beat a solver on the cases where the solver times out.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="../index.html">IC Verify <span>&amp;</span> Secure</a>
+  <nav aria-label="Site">
+    <a href="../index.html">Home</a>
+    <a href="../index.html#modules" aria-current="page">Modules</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../sources.html">Sources</a>
+    <a href="../reading-order.html">Reading order</a>
+  </nav>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="On this page">
+  <h2>On this page</h2>
+  <ol>
+      <li><a href="#idea">The idea: stop solving, start searching</a></li>
+      <li><a href="#fitness">The fitness function, exactly</a></li>
+      <li><a href="#loop">The loop: elitism, mutation, and a restart rule</a></li>
+      <li><a href="#results">Results, and the one claim to check</a></li>
+      <li><a href="#limits">Stated limitations and what they suggest</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#citations">Citations for this module</a></li>
+  </ol>
+</nav>
+<main id="main">
+<p class="kicker">Module 08 · Attacks on locking</p>
+<h1>Search-based attacks: the genetic algorithm</h1>
+<p class="lede">Module 07 broke a lock with a solver. This module breaks the same lock with a search: no formula, no theory, just a population of guesses, a fitness score, and selection. It is the paper you are most likely to extend, because the whole method is a few lines of arithmetic.</p>
+
+<ul class="facts">
+  <li><b>Study time</b> 55 minutes</li>
+  <li><b>Prerequisites</b> Modules 06–07</li>
+  <li><b>Sources</b> GAUR p.1–4 (all four pages)</li>
+  <li><b>You will</b> run a generation and derive why elitism cannot make things worse</li>
+</ul>
+
+<div class="box obj">
+  <span class="label">Learning objectives</span>
+  <p>By the end of this module you can:</p>
+  <ol>
+    <li>define chromosome, population, fitness, elitism and mutation in this specific attack;</li>
+    <li>write the fitness function from the error definition and explain why it is inverted;</li>
+    <li>prove that elitism makes the best error non-increasing across generations;</li>
+    <li>estimate the number of generations a one-bit mutation strategy needs, using a harmonic sum;</li>
+    <li>state exactly where the paper's “faster than SMT” claim holds and where it does not.</li>
+  </ol>
+</div>
+
+<h2 id="idea">The idea: stop solving, start searching</h2>
+<p>A locked design with an n-bit key has 2ⁿ candidates. Module 07's solver reasons about all of them at once. The GAUR attack does something much more ordinary: keep m candidate keys, score each one by how well it reproduces the real chip's outputs, keep the best, and mutate copies of them. That is a genetic algorithm (GA), and the paper's contribution is showing it unlocks TAO-locked RTL — in seconds in most cases — and that it succeeds on three cases where the SMT attack gave up (GAUR, p.1).</p>
+<p>One structural detail matters: this GA uses <b>mutation and elitism</b>, not crossover. The paper says so directly, and it applies mutation separately along three dimensions — constant keys, branch keys and operation keys — because those are three different locking schemes with different bit widths (GAUR, p.3).</p>
+
+<figure>
+  <img src="../assets/img/m08-ga.svg" alt="One genetic-algorithm generation: population, fitness by inverse error, elitism, mutation of fitter parents, new population, looping until error is zero." width="720" height="335">
+  <figcaption><b>Figure 8.1 — one generation.</b> Nothing here needs a solver. The only thing that needs the real chip is the fitness evaluation, which compares the candidate key's outputs with the observed ones.</figcaption>
+</figure>
+
+<h2 id="fitness">The fitness function, exactly</h2>
+<p>The paper defines it in two steps. First, for a candidate key k, run the design on the N known inputs and compute the <b>root mean square error</b> between what the candidate produces and what the real chip produced; then average over the N inputs. Second, the fitness is the <b>inverse</b> of that total error. If any candidate's error is zero, stop and return it (GAUR, p.3).</p>
+<div class="box math">
+  <span class="label">Derivation 8.1 — the error, the fitness, and why they are inverted</span>
+  <p><b>Symbols.</b> Inputs x₁…x<sub>N</sub>. Real outputs y<sub>i</sub> = f(x<sub>i</sub>, k<sup>*</sup>) from the activated chip. Candidate outputs ŷ<sub>i</sub> = f(x<sub>i</sub>, k).</p>
+  <p><b>Step 1 — per-input error.</b> e<sub>i</sub> = ŷ<sub>i</sub> − y<sub>i</sub>. A signed error would let positive and negative mistakes cancel, which is wrong: a key that is too large on half the inputs and too small on the other half is not a good key.</p>
+  <p><b>Step 2 — remove the sign.</b> Use the square: e<sub>i</sub>². Then RMSE over the N inputs is</p>
+  <p class="eq">E(k) = sqrt( (1/N) · Σ<sub>i=1..N</sub> (ŷ<sub>i</sub> − y<sub>i</sub>)² ) <span class="num">(8.1)</span></p>
+  <p><span class="why">Why the square root: it returns the error to the units of the output, so “E = 3” means “typically 3 off”, which is interpretable. Why the mean: otherwise a benchmark with more inputs looks worse for reasons that have nothing to do with the key.</span></p>
+  <p><b>Step 3 — invert.</b> A GA maximises fitness, so define F(k) = 1/E(k). Then E = 0 gives F = ∞, and the search stops there (the paper halts when the total error is zero, GAUR, p.3). <span class="why">Why not simply minimise E: the framework is a maximiser; inverting is the standard way to reuse it. Any strictly decreasing transform works — the ranking is what matters.</span></p>
+  <p><b>Step 4 — worked example.</b> Two inputs, real outputs (10, 20). Candidate A gives (12, 18): errors −2 and +2, squares 4 and 4, mean 4, E = 2, F = 0.5. Candidate B gives (10, 24): errors 0 and −4, squares 0 and 16, mean 8, E = 2.83, F = 0.354. A ranks first — and note that a signed average would have scored A as perfect (mean error 0), which is exactly the trap Step 1 avoids.</p>
+</div>
+
+<h2 id="loop">The loop: elitism, mutation, and a restart rule</h2>
+<ol>
+  <li><b>Score</b> every candidate in the population with F(k).</li>
+  <li><b>Breed.</b> A parent is mutated by flipping bits at a 2% probability, and better-fit parents get more offspring (GAUR, p.3).</li>
+  <li><b>Select by elitism.</b> From parents and children combined, keep the most elite individuals for the next generation (GAUR, p.3).</li>
+  <li><b>Escape local optima.</b> Elitism has a known failure mode: the population sticks at a local extremum. The paper's fix is to watch the population's average error; if it is stuck at the same value for ten iterations, the worse 50% of the population is mutated with a 50% rate, which pushes exploration far from the current neighbourhood (GAUR, p.3).</li>
+</ol>
+
+<div class="box math">
+  <span class="label">Derivation 8.2 — elitism makes the best error non-increasing</span>
+  <p><b>Claim.</b> Let P<sub>t</sub> be the population at generation t, C<sub>t</sub> the set of children produced from it, and P<sub>t+1</sub> = the k best individuals of P<sub>t</sub> ∪ C<sub>t</sub>. Then min<sub>k ∈ P(t+1)</sub> E(k) ≤ min<sub>k ∈ P(t)</sub> E(k).</p>
+  <p><b>Proof.</b> Let k* be an individual attaining the minimum error in P<sub>t</sub>. Since P<sub>t</sub> ⊆ P<sub>t</sub> ∪ C<sub>t</sub>, k* is available for selection. The k best of a superset are at least as good as the k best of a subset, so the selected set contains some individual whose error is at most E(k*). Therefore the minimum error of P<sub>t+1</sub> is at most E(k*). ∎</p>
+  <p><span class="why">Why the paper cares: this is what its sentence “this scheme combined with mutation produces a non-increasing result for our error minimization problem” means (GAUR, p.3). It guarantees the run cannot get worse — and it is also precisely why the run can get stuck, which is why the restart rule exists.</span></p>
+</div>
+
+<div class="box math">
+  <span class="label">Derivation 8.3 — how many generations should a one-bit mutation need?</span>
+  <p><b>Model.</b> Ignore the population (imagine one individual) and suppose mutation flips exactly one uniformly random bit of an n-bit key. Let d be the Hamming distance from the true key.</p>
+  <p><b>Step 1 — probability of progress.</b> Flipping one of the d wrong bits fixes it; flipping one of the n − d correct bits makes it worse. So P(progress) = d/n. <span class="why">A crude model: the real algorithm mutates at 2% per bit and breeds many children, so it explores far more per generation.</span></p>
+  <p><b>Step 2 — expected generations to fix one bit.</b> The number of trials until the first success in repeated independent trials with success probability p is geometric, with mean 1/p. So fixing the d-th bit takes about n/d generations.</p>
+  <p><b>Step 3 — sum over the distance.</b> Going from distance D to 0 costs about</p>
+  <p class="eq">Σ<sub>d=1..D</sub> n/d = n · H<sub>D</sub> ≈ n · ln D <span class="num">(8.2)</span></p>
+  <p>where H<sub>D</sub> is the harmonic number.</p>
+  <p><b>Step 4 — check against the paper.</b> Waka1 has a 65-bit key, so n = 65 and n·H₆₅ ≈ 65 × 4.7 ≈ 305 generations. The reported run took 733 iterations with a population of 500 (GAUR, p.3, Table 1). Same order of magnitude — which is all this model can claim. It does tell you the cost grows like n log n rather than like 2ⁿ, and that is the whole reason a search attack is worth trying.</p>
+</div>
+
+<div class="widget" data-widget="ga">
+  <p class="wtitle">Interactive · one generation at a time</p>
+</div>
+
+<h2 id="results">Results, and the one claim to check</h2>
+<div class="table-wrap">
+<table>
+  <caption>Table 8.1 — the paper's Table 1 (GAUR, p.3), all 14 test cases. A dash means the method failed on that case.</caption>
+  <thead><tr><th>Bench</th><th class="num">const</th><th class="num">branch</th><th class="num">opns</th><th class="num">key bits</th><th class="num">SMT (s)</th><th class="num">GA (s)</th><th class="num">iterations</th><th class="num">pop.</th></tr></thead>
+  <tbody>
+    <tr><td>Waka1</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td class="num">65</td><td class="num">5.16</td><td class="num">34.48</td><td class="num">733</td><td class="num">500</td></tr>
+    <tr><td>Waka2</td><td class="num">0</td><td class="num">4</td><td class="num">11</td><td class="num">11</td><td class="num">35.46</td><td class="num">0.06</td><td class="num">6</td><td class="num">20</td></tr>
+    <tr><td>Waka3</td><td class="num">0</td><td class="num">0</td><td class="num">11</td><td class="num">9</td><td class="num">92.39</td><td class="num">0.035</td><td class="num">6</td><td class="num">10</td></tr>
+    <tr><td>Waka4</td><td class="num">3</td><td class="num">4</td><td class="num">9</td><td class="num">73</td><td class="num">1157.13</td><td class="num">105.78</td><td class="num">3501</td><td class="num">500</td></tr>
+    <tr><td>ARF1</td><td class="num">0</td><td class="num">6</td><td class="num">0</td><td class="num">3</td><td class="num">517.8</td><td class="num">0.003</td><td class="num">1</td><td class="num">10</td></tr>
+    <tr><td>ARF2</td><td class="num">0</td><td class="num">6</td><td class="num">54</td><td class="num">35</td><td class="num">—</td><td class="num">11.88</td><td class="num">144</td><td class="num">500</td></tr>
+    <tr><td>ARF3</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">32</td><td class="num">406.97</td><td class="num">44.21</td><td class="num">356</td><td class="num">500</td></tr>
+    <tr><td>ARF4</td><td class="num">1</td><td class="num">1</td><td class="num">2</td><td class="num">35</td><td class="num">1579.77</td><td class="num">23.46</td><td class="num">691</td><td class="num">500</td></tr>
+    <tr><td>ARF5</td><td class="num">4</td><td class="num">0</td><td class="num">0</td><td class="num">128</td><td class="num">400.7</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+    <tr><td>ARF6</td><td class="num">2</td><td class="num">1</td><td class="num">2</td><td class="num">67</td><td class="num">—</td><td class="num">38.84</td><td class="num">1107</td><td class="num">500</td></tr>
+    <tr><td>Motion1</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">64</td><td class="num">795.01</td><td class="num">42.93</td><td class="num">1021</td><td class="num">500</td></tr>
+    <tr><td>Motion2</td><td class="num">0</td><td class="num">0</td><td class="num">37</td><td class="num">27</td><td class="num">—</td><td class="num">3.29</td><td class="num">83</td><td class="num">500</td></tr>
+    <tr><td>Motion3</td><td class="num">2</td><td class="num">0</td><td class="num">2</td><td class="num">66</td><td class="num">101.74</td><td class="num">65.35</td><td class="num">1219</td><td class="num">1000</td></tr>
+    <tr><td>Motion4</td><td class="num">6</td><td class="num">0</td><td class="num">0</td><td class="num">198</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The headline numbers check out. The paper claims a success rate above 85% (GAUR, p.1); 12 of 14 test cases is 85.7%. It claims that GAUR finds keys in seconds where SMT failed within ten hours; three cases — ARF2, ARF6, Motion2 — are exactly that (GAUR, p.3–4). It claims to be faster than SMT “in most of the time”; on the nine cases where both succeeded, GA is faster in eight.</p>
+<div class="box warn">
+  <span class="label">Claim that needs qualifying</span>
+  <p>The abstract says the GA attack “is faster as compared to the Satisfiability Modulo Theories (SMT) based attack” (GAUR, p.1), and the results text says GAUR “is also much faster as compared to SMT attack in most of the time” (GAUR, p.3). The second sentence is accurate. The first, read literally, is not: on <b>Waka1</b> the SMT attack took 5.16 s and the GA 34.48 s (GAUR, p.3, Table 1), so the solver was about 6.7× faster there.</p>
+  <p><b>Corrected statement:</b> “on 8 of the 9 test cases where both methods succeeded, the GA attack was faster than the SMT attack; on one case (Waka1) the SMT attack was faster; and on 3 cases the SMT attack timed out while the GA succeeded.” That is the claim the table supports. <b>Why the exception is interesting:</b> Waka1 is a pure constant-locking instance with a 65-bit key and no branches, which is the shape a solver handles well — a hint that the two attacks have complementary strengths, and a good starting point for a hybrid method.</p>
+</div>
+
+<h2 id="limits">Stated limitations and what they suggest</h2>
+<p>The paper does not converge on 2 of 14 cases (ARF5 with a 128-bit constant key, Motion4 with a 198-bit key), and both are constant-heavy instances — the hardest shape for a search over 32-bit constant keys. The mutation rate of 2% and the restart rule (50% mutation after ten stuck iterations) are described as empirical choices: “we have empirically settled for 2% mutation along each dimension” (GAUR, p.3). Those two sentences are the honest research openings in this paper, and Module 14 turns them into questions.</p>
+
+<h2 id="quiz">Quiz</h2>
+<div class="quiz" data-quiz="m08"></div>
+
+<h2 id="citations">Citations for this module</h2>
+<div class="cites">
+  <ol>
+    <li><b>GAUR</b> — “GAUR: Genetic Algorithm based Unlocking of Register Transfer Level Locking” (Gayari, Karfa, Guha), ACM 2022. Pages used: p.1 (abstract: GA attacks on TAO-locked RTL, seconds, faster than SMT, &gt;85% success; contributions); p.2 (TAO background; population of solution keys; mutation and elitism; Algorithm 2); p.3 (fitness as the inverse of the total RMSE error; 2% mutation per bit; separate mutation along the constant, branch and operation dimensions; elitism; the stuck-average restart with 50% mutation; Table 1 with key sizes, SMT and GA times, iterations and population; 12 of 14 test cases; three cases where SMT failed); p.4 (success rate above 85%).</li>
+    <li><b>RTLQ</b>, p.2 (TAO's three locking mechanisms), p.5 (the SMT baseline's own timings, used to cross-check the GAUR table).</li>
+  </ol>
+  <p class="small">Derivation 8.3 is my own crude model, offered as an order-of-magnitude check on the reported iteration counts; the paper reports empirical convergence (Fig. 1, Fig. 2) rather than a bound.</p>
+</div>
+<nav class="pager" aria-label="Module navigation">
+<a class="prev" href="m07-rtl-locking-smt.html"><span>Previous</span>← M07 RTL locking and the SMT/DIP attack</a><a class="next" href="m09-scan-taint-tvla.html"><span>Next</span>M09 Scan chains, taint analysis, bubble pushing and TVLA →</a>
+</nav>
+
+</main>
+</div>
+<footer class="site">
+  <p><p>IC Verification &amp; Security: a beginner's course. Built as a self-contained static site: no tracking, no server, no build step needed to read it. Course text and diagrams: original. Quotations are paraphrased and cited to page. <a href="../sources.html">All sources</a>.</p></p>
+</footer>
+<script src="../assets/js/stepper.js"></script>
+<script src="../assets/js/widgets.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/quiz/m08.js"></script>
+<script>window.addEventListener("DOMContentLoaded",function(){if(window.SiteQuiz)window.SiteQuiz.init();});</script>
+</body>
+</html>

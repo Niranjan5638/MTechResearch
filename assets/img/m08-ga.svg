@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 335" width="720" height="335" role="img" aria-labelledby="t d" preserveAspectRatio="xMidYMid meet">
+<title id="t">One generation of a genetic algorithm</title>
+<desc id="d">A population of candidate keys is scored by an inverse-error fitness, the fittest survive unchanged, mutated copies of fitter parents form the next population, and the loop repeats until the error is zero.</desc>
+<rect x="0" y="0" width="720" height="335" fill="#ffffff"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<style>line{marker-end:url(#ah)}</style>
+
+<text x="20" y="24" text-anchor="start" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#131a22">One generation of the genetic-algorithm attack</text>
+<rect x="40" y="90" width="190" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="135.0" y="116.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">population of</text>
+<text x="135.0" y="132.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">candidate keys</text>
+<rect x="220" y="90" width="190" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="315.0" y="116.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">fitness = 1 / error</text>
+<text x="315.0" y="132.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">(RMSE vs real outputs)</text>
+<rect x="400" y="90" width="190" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="495.0" y="116.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">elitism: keep the</text>
+<text x="495.0" y="132.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">fittest individuals</text>
+<rect x="40" y="230" width="190" height="60" rx="8" fill="#e6f0f9" stroke="#0b5fa5" stroke-width="1.6"/>
+<text x="135.0" y="256.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">mutation: flip bits</text>
+<text x="135.0" y="272.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">on fitter parents</text>
+<rect x="400" y="230" width="190" height="60" rx="8" fill="#e6f4ea" stroke="#1c6b3a" stroke-width="1.6"/>
+<text x="495.0" y="256.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#131a22">new population</text>
+<text x="495.0" y="272.0" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#131a22">(next generation)</text>
+<line x1="230" y1="120" x2="220" y2="120" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="410" y1="120" x2="400" y2="120" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="495" y1="150" x2="495" y2="230" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="400" y1="260" x2="230" y2="260" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="40" y1="230" x2="40" y2="150" stroke="#0b5fa5" stroke-width="2" marker-end="url(#ah)"/>
+<text x="135" y="215" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#6b3fa0">loop until error = 0</text>
+<line x1="40" y1="205" x2="230" y2="150" stroke="#6b3fa0" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="360" y="320" text-anchor="middle" font-family="system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5c6b7a">GAUR runs this loop on a population of 500 keys and unlocks most TAO test cases in seconds.</text>
+</svg>
