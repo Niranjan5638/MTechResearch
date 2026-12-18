@@ -38,12 +38,16 @@ gh api -X POST repos/Niranjan5638/MTechResearch/pages \
 gh api repos/Niranjan5638/MTechResearch/pages       # check: status should be "built"
 ```
 
-### Route C — the workflow already in the repository
+### A note on the workflow that was tried
 
-`.github/workflows/pages.yml` was pushed with the site. It deploys the repository root to Pages on every push to `main`, and its `actions/configure-pages` step is set to `enablement: true`, which turns Pages on if the run is permitted to.
+A GitHub Actions deployment workflow (`.github/workflows/pages.yml`) was pushed and then removed again. Its run failed for the same reason as the API calls:
 
-- Check it at <https://github.com/Niranjan5638/MTechResearch/actions>.
-- If the run fails with a permissions error, use Route A or B once; after that the workflow keeps the site up to date on every push.
+```
+[warning] Get Pages site failed. Error: Not Found
+[error]   Create Pages site failed. Error: Resource not accessible by integration
+```
+
+`actions/configure-pages` with `enablement: true` needs the same Pages permission that the connector lacks, so an Actions-based deploy cannot bootstrap Pages either. The workflow was removed so that it does not fail on every future push; once Pages is enabled by Route A or B, branch-based deployment keeps the site up to date with no workflow at all. The failed run can be deleted from the **Actions** tab.
 
 ## Verify the publication
 
